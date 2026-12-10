@@ -1,4 +1,4 @@
-/* Quarto theme:none; portfolio-typography.css supplies the shared font system. */
+/* portfolio-typography.css supplies the shared font system. */
 * { box-sizing: border-box; }
 body { margin: 0 auto; max-width: 860px; padding: 2rem clamp(1.25rem, 5vw, 3rem) 5rem; line-height: 1.75; }
 .project-page-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-bottom: 3rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }

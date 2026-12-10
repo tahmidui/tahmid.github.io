@@ -1,0 +1,434 @@
+---
+title: "Predicting Disability Using Demographics"
+status: queued
+summary: ""
+tools:
+  - "R"
+packages: [
+"dplyr", "caret", "randomForest", "e1071", "FNN", "neuralnet"
+]
+tags:
+  - "Statistical Analysis"
+categories: ["Research"]
+year: 2026
+order: 1
+author: "Tahmid Ul Islam"
+date: "2026-11-30"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Objective
+
+- This predictive analysis aims to classify a survey respondent based on their well-being status (life satisfaction and quality of life) and demographic background (sex, education, age, urban/rural, region).
+- That means the outcome variable will be `disability status`.
+- And the predictors will be:
+
+1.  `sex`
+2.  `education`
+3.  `age`
+4.  `type of location`
+5.  `geographic region`
+
+- Since the outcome variable is binary (disabled or non-disabled), I will rely on classification.
+
+## Significance
+Machine learning models can be powerful tools for identifying populations susceptible to disability and discrimination. 
+
+# Workflow
+
+## Loading Packages and Data
+
+- First, I load necessary packages.
+
+```{r message = FALSE}
+library(dplyr) # Data manipulation
+library(caret) # Confusion matrix
+library(randomForest) # Random Forest
+library(e1071) # SVM
+library(FNN) # KNN
+library(neuralnet)
+library(NeuralNetTools)
+
+```
+
+- Then I load the data. I am using the 2025 National Health Interview Survey (NHIS).
+
+## Data
+
+- NHIS is a national survey conducted by the Centers for Disease Control and Prevention's (CDC) National Center for Health Statistics (NCHS) that represents the health conditions of the U.S. population.
+- Along with health data, it also includes responses on demographic, geographical, and socioeconomic information. This is the largest national health survey in the United States and began collecting data in 1957.
+- The data is collected every year through face-to-face interviews with 27,000 respondents.
+- The sample includes only non-institutionalized civilians, which means military personnel and people in detention centers, mental hospitals, and nursing homes are not surveyed.
+
+```{r}
+dt <- read.csv("adult25.csv")
+# Let us inspect the first few rows
+head(dt, 3)
+```
+
+\newpage
+## Data Pre-Processing
+
+1.  I select all the variables I need for this analysis.
+2.  Since the variables are quite cryptic, I rename them so that they are easily identifiable.
+3.  Then I classify missing data with `NA`. The original survey used numbers.
+4.  I display the top few rows to see whether everything is properly done.
+
+```{r}
+dt <- dt |>
+    select(DISAB3_A, SEX_A, EDUCP_A, AGEP_A, URBRRL23, REGION) |>
+    rename(
+
+        disability_status = DISAB3_A,
+        sex = SEX_A,
+        education = EDUCP_A,
+        age = AGEP_A,
+        urban_rural = URBRRL23,
+        region = REGION
+    ) |>
+    mutate(
+        disability_status = case_when(
+                disability_status == 9 ~ NA_real_, .default = disability_status),
+        sex = case_when(
+                sex %in% c(7, 8, 9) ~ NA_real_, .default = sex),
+        education = case_when(sex %in% c(97, 98, 99) ~ NA_real_, .default = sex),
+        age = 
+            case_when(age %in% c(7, 8, 9) ~ NA_real_, .default = age)
+    )
+head(dt)
+```
+
+This looks much better.
+
+## Missing Data
+
+Next I need to deal with missing data. First, I check whether there are any missing values at all.
+
+```{r}
+total_row <- nrow(dt)
+total_row # Display total number of rows
+missing <- is.na(dt) |> sum() # Total missing rows
+missing # Display the number of missing rows
+round(missing / total_row * 100, 2) # Percentage of missing rows 
+```
+
+1.  Less than 1% of the data is missing. That means I can safely use listwise deletion. Let us delete all rows that have at least one `NA`.
+2.  I make sure there are no rows left with missing data.
+
+```{r}
+dt <- na.omit(dt)
+is.na(dt) |> sum()
+```
+
+_That looks good -- No missing data._
+
+## Recoding Variables
+
+In this step, I recode variables to make them simpler and more intuitive. 
+
+2.  The outcome variable `disability_status` was also recoded so that:
+
+- `1 = People without disability`
+
+- `0 = People with disability`
+
+3.  I transform this variable to a factor because it is a categorical variable and I am going to develop classification models.
+
+```{r}
+dt$disability_status <- dt$disability_status |>
+    recode_values(1 ~ 1, 2 ~ 0) |> # 1 = Disabled, 2 = Non-disabled
+    factor()
+# Let us check whether we are good to go
+unique(dt$disability_status)
+```
+
+4.  I simplified sex:
+
+- 1: Male
+- 2: Female
+
+```{r}
+dt$sex <- dt$sex |>
+    recode_values(2 ~ 0, 1 ~ 1) |> # 1 = Male, 0 = Female
+    factor()
+unique(dt$sex)
+```
+
+5.  I also simplify `urban_rural`:
+
+- 1: The person lives in a metropolitan area.
+- 2: The person is outside of a metropolitan area.
+
+```{r}
+dt$urban_rural <- dt$urban_rural |>
+    recode_values(1 ~ 1, 2 ~ 1, 3 ~ 1, 4 ~ 0) |>
+    # 1 = Metro, 2 = Non-metro
+    factor()
+unique(dt$urban_rural)
+```
+```{r}
+class(dt$region)
+```
+Region is classified as an integer. But it is a categorical one. Therefore, I convert it to a factor.
+
+```{r}
+dt$region <- factor(dt$region, ordered = FALSE)
+# Let us see if the conversion is successful
+class(dt$region)
+```
+We are good to go.
+
+## Data Partitioning
+
+- We are done with data recoding. Now I will partition it into train and test sets.
+- 70% of the data will be in the training set.
+- The rest (30%) will be in the test set.
+
+```{r}
+set.seed(123) # Setting random seed
+# This is because I want to make this code replicable
+dt$id <- 1:nrow(dt) # Adding a new column named ID
+# For the first row - ID is 1, for the second row - ID is 2 and so on
+# This will act as the primary key in the joining operation later
+train <- slice_sample(dt, prop = 0.7) # This is also dplyr. I selected a 70% sample.
+test <- anti_join(dt, train, by = "id") # I sliced the rest (30%)
+
+# We do not need the id column anymore. So I drop it.
+dt <- select(dt, -id)
+train <- select(train, -id)
+test <- select(test, -id)
+```
+
+## Logistic Regression
+
+My first model is logistic regression. Logistic regression is an obvious choice over linear regression since the outcome variable is categorical.
+
+1.  I build the model.
+2.  I print the summary.
+
+```{r}
+mdl_logit <- glm(
+  formula = disability_status ~ ., 
+  data = train, 
+  family = "binomial") # Since this is a logistic regression
+
+summary(mdl_logit)
+```
+
+3.  Next I predict probability using `predict()` and store it to `pred_logit`.
+4.  My threshold is 0.3. If the probability is less than that, I classify it as 0 (no disability); otherwise, the respondent is disabled. In the beginning, I set the threshold 0.5. However, it produced no disability (1) at all. Since disabled people are underrepresented, I moved the bar so that it is more sensitive towards the disabled individuals.
+5.  Finally, I print the confusion matrix. This will help us to assess model accuracy.
+
+```{r}
+pred_logit <- predict(
+  mdl_logit, 
+  type = "response", 
+  newdata = test)
+
+pred_logit <- ifelse(pred_logit >= 0.3, "1", "0")
+
+confusionMatrix(
+    data =  as.factor(test$disability_status) |> relevel(ref = "1"),
+    reference = as.factor(pred_logit) |> relevel(ref = "1")
+)
+```
+
+## Random Forest
+
+The second model is Random Forest. This is an improved version of a decision tree. Therefore, I did not include a decision tree in this analysis.
+
+1.  I first build the model.
+
+```{r}
+mdl_rf <- randomForest(
+  formula = disability_status ~ ., 
+  data = train)
+```
+
+2.  Then I predict using the test data.
+
+```{r}
+pred_rf <- predict(mdl_rf, newdata = test)
+```
+
+3.  I print the confusion matrix.
+
+```{r}
+confusionMatrix(
+    data = as.factor(test$disability_status) |> relevel(ref = "1"),
+    reference = pred_rf |> relevel(ref = "1")
+)
+```
+
+## SVM
+
+My next model is SVM.
+
+1.  I train the model.
+
+```{r}
+mdl_svm <- svm(disability_status ~ ., data = train)
+```
+
+2.  I predict probabilities using the model (trained with the train subset) and test data.
+
+```{r}
+pred_svm <- predict(mdl_svm, test)
+```
+
+3.  Then I print the confusion matrix.
+
+```{r}
+confusionMatrix(
+    data = as.factor(test$disability_status) |> relevel(ref = "1"),
+    reference = pred_svm |> relevel(ref = "1")
+)
+```
+
+## kNN
+Next, I do something simple but effective: KNN.
+1. KNN cannot be developed on categorical predictors. Therefore, I transform them to numeric and scale them.
+
+```{r}
+# To keep our original training and test data untouched
+# I make copies.
+
+train_norm <- train
+test_norm <- test
+
+# Convert predictors to numeric
+# Sex
+train_norm$sex <- as.numeric(train_norm$sex)
+test_norm$sex <- as.numeric(test_norm$sex)
+# urban_rural
+train_norm$urban_rural <- as.numeric(train_norm$urban_rural)
+test_norm$urban_rural <- as.numeric(test_norm$urban_rural)
+train_norm$region <- as.numeric(train_norm$region)
+test_norm$region <- as.numeric(test_norm$region)
+
+norm_values <- preProcess(train_norm[, 2:6], method = c("center", "scale"))
+train_norm[, 2:6] <- predict(norm_values, train_norm[, 2:6])
+test_norm[, 2:6] <- predict(norm_values, test_norm[, 2:6])
+
+# Let us check whether all predictors properly normalized
+head(train_norm)
+head(test_norm)
+```
+
+_Looks Good! We have properly scaled data._
+
+2. Next we decide how many neighbors we should consider. To do that we will choose the optimal `k`. 
+- I run classify disability with various values of `k` (from 1 to 30).
+- I test and store their prediction accuracy.
+- Only the `k` value that produces the most accurate prediction is considered as optimal `k`. 
+
+```{r}
+# Initialize a data frame with two columns: k and accuracy
+k_accuracy <- data.frame(
+  k = seq(1, 30, 1), # k = 1, 2, 3 ... 30
+  accuracy = rep(0, 30) # Total 30 zeros
+)
+
+# Loop is a smart way to iterate operations.
+for (i in 1:30) {
+    knn_pred <- knn(
+        train_norm[, 2:6],
+        test_norm[, 2:6],
+        cl <- train_norm[, 1],
+        k <-  i
+    )
+    k_accuracy[i, 2] <- confusionMatrix(
+      data = test$disability_status,
+      reference = knn_pred 
+      )$overall[1]
+}
+
+# Print accuracy table
+round(k_accuracy, 4)
+
+# opt_k  
+opt_k <- which.max(k_accuracy$accuracy)
+opt_k
+```
+
+3. We have the optimal `k`. Now let us predict value and print confusion matrix.
+```{r}
+# Predict using optimal k
+
+pred_knn <- knn(
+    train = train_norm[, 2:6], 
+    test = test_norm[, 2:6],
+    cl = train_norm[, 1], 
+    k = opt_k
+)
+
+# Confusion matrix
+confusionMatrix(
+  reference = pred_knn, 
+  data = as.factor(test_norm$disability_status))
+```
+
+## Naive Bayes
+In the world of classification Naive Bayes is an well-known method. 
+1. I run naive bayes model.
+
+```{r}
+mdl_nb <- naiveBayes(disability_status ~ ., data = train)
+```
+
+2. I predict classes using the model we have.
+```{r}
+# Predict classes
+pred_nb <- predict(mdl_nb, newdata = test)
+```
+
+3. Print the confusion matrix.
+```{r}
+# Confusion matrix
+confusionMatrix(data = as.factor(pred_nb), 
+                reference = as.factor(test$disability_status))
+```
+
+## Neural Network
+
+```{r}
+# Neural network is built
+# Linear output is false because we need probabilities which will be
+# used to predict classes.
+mdl_nn <- neuralnet(disability_status ~ ., 
+                data = train_norm, 
+                linear.output = FALSE, 
+                hidden = 2)
+```
+
+```{r}
+par(family = "mono")
+plotnet(mdl_nn, pad_x = 0.8, cex = 0.8, circle_col = "white", bord_col = "black") # I plotnet because plot() was not rendered in rmd.
+par(family = "serif")
+title(main = "Neural Network for Predicting Disability Status")
+```
+
+```{r}
+# Probabilities are predicted
+pred_nn <- predict(mdl_nn, test_norm[, 2:6]) 
+# Classes are determined based on cut off points
+pred_nn <- ifelse(pred_nn[,2] > 0.3, "1", "0")
+confusionMatrix(data = as.factor(pred_nn) |> 
+                  relevel(ref = "1"), 
+                reference = as.factor(test_norm$disability_status) |>
+                  relevel(ref = "1"))
+```
+
+# Conclusion
+
+- All these models are suitable for predicting categorical data.
+- Their accuracy is also similar (around 89%), which is pretty decent. Nevertheless, logistic regression was most accurate overall.
+- I believe these classification models worked well for two reasons:
+
+1.  The data is representative (one of the most well-known surveys across the world).
+2.  The sample is large.
+
+### This implies the model accuracy is highly dependent on *quality of data (representativeness and size)*. Therefore, an analyst should focus on using suitable data alongside finding a *good* fit model.

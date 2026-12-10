@@ -1,10 +1,5 @@
-// Content comes exclusively from projects.json, generated from project index.qmd files.
+// Edit portfolio/projects.json to update dashboard cards.
 (() => {
-  const STATUSES = {
-    available: { label: 'Available', icon: '✓', className: 'status-available' },
-    'in-development': { label: 'In Development', icon: '◷', className: 'status-development' },
-    queued: { label: 'Queued', icon: 'calendar', className: 'status-queued' }
-  };
   // One icon registry; unlisted tools remain readable text badges.
   const ICON_BASE = new URL('../../icons/', document.currentScript.src);
   const TECHNOLOGIES = {
@@ -33,28 +28,6 @@
     const element = document.createElement(tag);
     if (className) element.className = className;
     if (text !== undefined) element.textContent = text;
-    return element;
-  };
-  const symbol = (icon, className = '') => {
-    // Visible status text names the icon, so hide the decorative SVG from AT.
-    if (icon === 'calendar') {
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('class', `calendar-icon ${className}`);
-      svg.setAttribute('viewBox', '0 0 24 24');
-      svg.setAttribute('fill', 'none');
-      svg.setAttribute('stroke', 'currentColor');
-      svg.setAttribute('stroke-width', '1.8');
-      svg.setAttribute('stroke-linecap', 'round');
-      svg.setAttribute('stroke-linejoin', 'round');
-      svg.setAttribute('aria-hidden', 'true');
-      svg.setAttribute('focusable', 'false');
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', 'M7 3v4m10-4v4M3 10h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z');
-      svg.append(path);
-      return svg;
-    }
-    const element = node('span', className, icon);
-    element.setAttribute('aria-hidden', 'true');
     return element;
   };
   const keywords = project => [...project.tools, ...project.tags, ...project.categories].map(value => value.toLowerCase());
@@ -89,21 +62,14 @@
   function card(project) {
     const item = node('li');
     const article = node('article', 'project-card');
-    article.dataset.status = project.status;
     const titleId = `project-${project.slug}-title`;
     article.setAttribute('aria-labelledby', titleId);
-    const status = STATUSES[project.status];
-    const statusRow = node('div', 'project-status');
-    const tag = node('span', `status-tag ${status.className}`);
-    tag.append(symbol(status.icon, 'status-icon'), node('span', 'sr-only', 'Status: '), document.createTextNode(status.label));
-    statusRow.append(tag);
-    if (project.statusNote) statusRow.append(node('span', 'project-soon', project.statusNote));
     const title = node('h2');
     title.id = titleId;
     const link = node('a', 'project-link', project.title);
     link.href = project.url;
     title.append(link);
-    article.append(statusRow, title, node('p', 'project-description', project.summary));
+    article.append(title, node('p', 'project-description', project.summary));
     if (project.tools.length || project.packages.length || project.tags.length) {
       const metadata = node('div', 'project-metadata');
       const sections = [
@@ -132,11 +98,6 @@
     const items = projects.map(project => ({ project, element: card(project) }));
     grid.replaceChildren(...items.map(item => item.element));
     summary.replaceChildren(node('span', 'summary-chip', `${projects.length} Projects`));
-    Object.entries(STATUSES).forEach(([key, status]) => {
-      const chip = node('span', `summary-chip ${status.className}`);
-      chip.append(symbol(status.icon), document.createTextNode(`${projects.filter(project => project.status === key).length} ${status.label}`));
-      summary.append(chip);
-    });
     summary.hidden = false;
     const choices = ['All', ...FILTERS.filter(label => projects.some(project => keywords(project).includes(label.toLowerCase())))];
     filters.replaceChildren();
@@ -166,11 +127,16 @@
     try {
       const response = await fetch(new URL('projects.json', document.baseURI));
       if (!response.ok) throw new Error(`Project data returned HTTP ${response.status}`);
-      const projects = await response.json();
-      if (!Array.isArray(projects) || projects.some(project => !Object.hasOwn(STATUSES, project.status))) {
+      const data = await response.json();
+      const projects = Array.isArray(data) ? data : data?.projects;
+      if (!Array.isArray(projects)) {
         throw new Error('Invalid project data');
       }
       projects.forEach(project => {
+        if (typeof project.slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.slug)) {
+          throw new Error('Invalid project folder name');
+        }
+        project.url = `proj/${project.slug}/index.html`;
         for (const field of ['tools', 'packages', 'tags', 'categories']) {
           if (project[field] === undefined) project[field] = [];
           if (!Array.isArray(project[field]) || project[field].some(value => typeof value !== 'string')) {
@@ -182,7 +148,7 @@
     } catch (error) {
       loadStatus.hidden = false;
       loadStatus.textContent = location.protocol === 'file:'
-        ? 'To preview projects locally, run ./build.sh preview and open http://localhost:8000/portfolio/.'
+        ? 'To preview projects locally, serve the repository with a static web server and open /portfolio/.'
         : 'Projects could not be loaded. Please reload the page to try again.';
       console.error('Portfolio:', error);
     } finally {

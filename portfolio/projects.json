@@ -1,0 +1,23 @@
+{
+  "instructions": "Copy the template into the projects array. Replace slug with the exact folder name under portfolio/proj, where your index.html lives. The tools, packages, tags, and categories lists are optional.",
+  "template": {
+    "slug": "my-project",
+    "title": "My Project",
+    "summary": "A short description for the dashboard card.",
+    "tools": ["R"],
+    "packages": ["dplyr"],
+    "tags": ["Data Visualization"],
+    "categories": ["Research"]
+  },
+  "projects": [
+    {
+      "slug": "disability-demograhics-ml",
+      "title": "Predicting Disability Using Demographics",
+      "summary": "Compares machine learning models in R for predicting disability status from survey respondents’ demographic characteristics.",
+      "tools": ["R"],
+      "packages": ["dplyr", "caret", "randomForest", "e1071", "FNN", "neuralnet"],
+      "tags": ["Statistical Analysis", "Machine Learning"],
+      "categories": ["Research"]
+    }
+  ]
+}

@@ -36,7 +36,7 @@
 }
 
 :is(.portfolio-page, .portfolio-project-page) :is(button, .button, .skip-link, code, pre, kbd, samp),
-.portfolio-page :is(.status-tag, .summary-chip, .project-tools, .project-soon, .project-view, .technology-tooltip) {
+.portfolio-page :is(.summary-chip, .project-tools, .project-view, .technology-tooltip) {
   font-family: var(--font-mono);
 }
 

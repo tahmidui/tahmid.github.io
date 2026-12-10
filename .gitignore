@@ -4,8 +4,8 @@
 _site/
 __pycache__/
 .DS_Store
-portfolio/projects.json
 portfolio/.quarto/
-portfolio/*/index.html
 portfolio/*/index_files/
 portfolio/site_libs/
+.RData
+.Rhistory
