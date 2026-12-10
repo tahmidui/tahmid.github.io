@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Tahmid Ul Islam">
-<meta name="dcterms.date" content="2026-11-30">
+<meta name="dcterms.date" content="2026-12-09">
 
 <title>Predicting Disability Using Demographics</title>
 <style>
@@ -90,10 +90,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title">Predicting Disability Using Demographics</h1>
-  <div class="quarto-categories">
-    <div class="quarto-category">Research</div>
-  </div>
-  </div>
+</div>
 
 
 
@@ -109,7 +106,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 30, 2026</p>
+      <p class="date">December 9, 2026</p>
     </div>
   </div>
   
@@ -121,10 +118,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<section id="objective" class="level1">
-<h1>Objective</h1>
+<section id="objective" class="level2">
+<h2 class="anchored" data-anchor-id="objective">Objective</h2>
 <ul>
-<li>This predictive analysis aims to classify a survey respondent based on their well-being status (life satisfaction and quality of life) and demographic background (sex, education, age, urban/rural, region).</li>
+<li>This predictive analysis aims to classify survey respondents based on their demographic background (sex, education, age, urban/rural, and region).</li>
 <li>That means the outcome variable will be <code>disability status</code>.</li>
 <li>And the predictors will be:</li>
 </ul>
@@ -138,33 +135,36 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ul>
 <li>Since the outcome variable is binary (disabled or non-disabled), I will rely on classification.</li>
 </ul>
-<section id="significance" class="level2">
-<h2 class="anchored" data-anchor-id="significance">Significance</h2>
+<section id="significance" class="level3">
+<h3 class="anchored" data-anchor-id="significance">Significance</h3>
 <p>Machine learning models can be powerful tools for identifying populations susceptible to disability and discrimination.</p>
 </section>
 </section>
-<section id="workflow" class="level1">
-<h1>Workflow</h1>
-<section id="loading-packages-and-data" class="level2">
-<h2 class="anchored" data-anchor-id="loading-packages-and-data">Loading Packages and Data</h2>
+<section id="workflow" class="level2">
+<h2 class="anchored" data-anchor-id="workflow">Workflow</h2>
+<section id="loading-packages-and-data" class="level3">
+<h3 class="anchored" data-anchor-id="loading-packages-and-data">Loading Packages and Data</h3>
 <ul>
 <li>First, I load necessary packages.</li>
 </ul>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr) <span class="co"># Data manipulation</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(caret) <span class="co"># Confusion matrix</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(randomForest) <span class="co"># Random Forest</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(e1071) <span class="co"># SVM</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(FNN) <span class="co"># KNN</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(neuralnet)</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(NeuralNetTools)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2) <span class="co"># Data viz</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggthemes) <span class="co"># Data viz</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(caret) <span class="co"># Confusion matrix</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(randomForest) <span class="co"># Random Forest</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(e1071) <span class="co"># SVM</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(FNN) <span class="co"># KNN</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(neuralnet) <span class="co"># Neural Network Modeling</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(NeuralNetTools) <span class="co"># Neural Network Visualization</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="fu">options</span>(<span class="at">scipen =</span> <span class="dv">999</span>) <span class="co"># I do not want scientific notations</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <ul>
 <li>Then I load the data. I am using the 2025 National Health Interview Survey (NHIS).</li>
 </ul>
 </section>
-<section id="data" class="level2">
-<h2 class="anchored" data-anchor-id="data">Data</h2>
+<section id="data" class="level3">
+<h3 class="anchored" data-anchor-id="data">Data</h3>
 <ul>
 <li>NHIS is a national survey conducted by the Centers for Disease Control and Prevention’s (CDC) National Center for Health Statistics (NCHS) that represents the health conditions of the U.S. population.</li>
 <li>Along with health data, it also includes responses on demographic, geographical, and socioeconomic information. This is the largest national health survey in the United States and began collecting data in 1957.</li>
@@ -173,355 +173,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>dt <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"adult25.csv"</span>)</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Let us inspect the first few rows</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(dt, <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(dt)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>  RATCAT_A INCTCFLG_A IMPINCFLG_A HISPALLP_A RACEALLP_A ANYDIFF_A DISAB3_A
-1        6          0           1          2          1         1        1
-2       12          0           1          3          2         1        2
-3        1          0           0          2          1         1        2
-  SCHDYMSSTC_A AFNOW PHQCAT_A YRSINUS_A CITZNSTP_A PRTNREDUCP_A SPOUSEDUCP_A
-1           NA    NA        3        NA          1           NA            4
-2           NA    NA        1        NA          1           NA           NA
-3            0     2        2        NA          1           NA           NA
-  LEGMSTAT_A MARSTAT_A SASPPRACE_A SASPPHISP_A PRTNRAGETC_A SPOUSAGETC_A
-1          3         1           1           1           NA           75
-2          2         5           3           3           NA           NA
-3          4         7           3           3           NA           NA
-  PRTNRWKFT_A PRTNRWRK_A SPOUSWKFT_A SPOUSWRK_A SPOUSESEX_A PRTNRSEX_A
-1          NA         NA          NA          2           1         NA
-2          NA         NA          NA         NA          NA         NA
-3          NA         NA          NA         NA          NA         NA
-  PROXYREL2_A PROXYFLAG_A HHRESPSA_FLG GADCAT_A PCNTADWFP1_A PCNTADWKP1_A
-1          NA           2           NA        4            0            0
-2          NA           2            1        1            1            1
-3          NA           2           NA        2            0            0
-  EPINUMSEZP_A EMPDYSMSS3_A EMPLSTWOR1_A EMPWRKFT1_A EMPWRKLSW1_A EMPWKHRS3_A
-1           NA           NA            3          NA            2          NA
-2           NA            0           NA           1            1          40
-3           NA           NA            4          NA            2          NA
-  DIFYRSTC1_A DIBAGETC_A SMKECIGST_A SMKCIGST_A BMICATD_A BMICAT_A WEIGHTLBTC_A
-1          NA         NA           3          3         3        3          171
-2          12         55           3          3         2        2          140
-3          NA         NA           3          4         3        3          175
-  HEIGHTTC_A RETAILHC12MTC_A URGCC12MTC_A EMERG12MTC_A DIBA1CNMT_A PCNT18UPTC
-1         68               5            0            0          NA          2
-2         66               0            0            0           1          1
-3         68               0            0            0          NA          3
-  PCNTLT18TC LANGSPECR_A COVER65_A COVER_A EXCHANGE_A NOTCOV_A MILSPC1R_A
-1          0          NA         3      NA          2        2         NA
-2          0          NA         3      NA         NA        2         NA
-3          0          NA        NA       4         NA        1         NA
-  OGFLG_A OPFLG_A CHFLG_A MAFLG_A PLNWRKR2_A PLNWRKR1_A RSNHIMISS_A RSNHIJOB_A
-1      NA      NA      NA      NA         NA          1          NA         NA
-2      NA      NA      NA      NA         NA         NA          NA         NA
-3      NA      NA      NA      NA         NA         NA           2          1
-  MCADVR_A PRFLG_A PLEXCHPR1_A PRPREM1_A PXCHNG1_A HICOSTR2_A HICOSTR1_A
-1        1      NA          NA        NA        NA         NA         NA
-2        1      NA          NA        NA        NA         NA         NA
-3       NA      NA          NA        NA        NA         NA         NA
-  OTHGOV_A OTHPUB_A IHS_A MILITARY_A CHIP_A MEDICAID_A MEDICARE_A PRIVATE_A
-1        3        3     2          3      3          3          1         1
-2        3        3     2          3      3          3          1         3
-3        3        3     2          3      3          3          3         3
-  PRPLCOV1_C_A PRPLCOV2_C_A PLEXCHOG_A PLEXCHOP_A EXCHPR2_A EXCHPR1_A EDUCP_A
-1           NA           NA         NA         NA        NA         1       1
-2           NA           NA         NA         NA        NA        NA       3
-3           NA           NA         NA         NA        NA        NA       2
-  MAXEDUCP_A PARSTAT_A SAPARENTSC_A MLTFAMFLG_A OVER65FLG_A PCNTADLT_A
-1          4         3            3           2           1          2
-2          3         3            3           2           1          1
-3          2         3            3           1           0          1
-  PCNTKIDS_A NUMCAN_A COLRCAGETC_A HDNCKAGETC_A OTHERAGETC_A UTERUAGETC_A
-1          0        1           NA           NA           NA           NA
-2          0        0           NA           NA           NA           NA
-3          0        0           NA           NA           NA           NA
-  THYROAGETC_A THROAAGETC_A STOMAAGETC_A SKNDKAGETC_A SKNNMAGETC_A SKNMAGETC_A
-1           NA           NA           NA           NA           NA          NA
-2           NA           NA           NA           NA           NA          NA
-3           NA           NA           NA           NA           NA          NA
-  RECTUAGETC_A PROSTAGETC_A PANCRAGETC_A OVARYAGETC_A MOUTHAGETC_A MELANAGETC_A
-1           NA           NA           NA           NA           NA           NA
-2           NA           NA           NA           NA           NA           NA
-3           NA           NA           NA           NA           NA           NA
-  LYMPHAGETC_A LUNGAGETC_A LIVERAGETC_A LEUKEAGETC_A LARYNAGETC_A GALLBAGETC_A
-1           NA          NA           NA           NA           NA           NA
-2           NA          NA           NA           NA           NA           NA
-3           NA          NA           NA           NA           NA           NA
-  ESOPHAGETC_A COLONAGETC_A CERVIAGETC_A BREASAGETC_A BRAINAGETC_A BONEAGETC_A
-1           NA           NA           NA           69           NA          NA
-2           NA           NA           NA           NA           NA          NA
-3           NA           NA           NA           NA           NA          NA
-  BLOODAGETC_A BLADDAGETC_A OTHERCANP_A COLRCCAN_A HDNCKCAN_A UTERUCAN_A
-1           NA           NA           2          2          2          2
-2           NA           NA          NA         NA         NA         NA
-3           NA           NA          NA         NA         NA         NA
-  THYROCAN_A THROACAN_A STOMACAN_A SKNDKCAN_A SKNNMCAN_A SKNMCAN_A RECTUCAN_A
-1          2          2          2          2          2         2          2
-2         NA         NA         NA         NA         NA        NA         NA
-3         NA         NA         NA         NA         NA        NA         NA
-  PROSTCAN_A PANCRCAN_A OVARYCAN_A MOUTHCAN_A MELANCAN_A LYMPHCAN_A LUNGCAN_A
-1         NA          2          2          2          2          2         2
-2         NA         NA         NA         NA         NA         NA        NA
-3         NA         NA         NA         NA         NA         NA        NA
-  LIVERCAN_A LEUKECAN_A LARYNCAN_A GALLBCAN_A ESOPHCAN_A COLONCAN_A CERVICAN_A
-1          2          2          2          2          2          2          2
-2         NA         NA         NA         NA         NA         NA         NA
-3         NA         NA         NA         NA         NA         NA         NA
-  BREASCAN_A BRAINCAN_A BONECAN_A BLOODCAN_A BLADDCAN_A HISDETP_A HISP_A
-1          1          2         2          2          2         3      2
-2         NA         NA        NA         NA         NA         3      2
-3         NA         NA        NA         NA         NA         3      2
-  URBRRL23 REGION   PPSU PSTRAT INTV_MON2 INTV_QRT2 SRVY_YR SEX_A AGEP_A AGE65
-1        4      3 200220    246         1         1    2025     2     71    NA
-2        4      3 200220    246         1         1    2025     1     67    NA
-3        2      3 125393    226         1         1    2025     1     19    NA
-  ASTATNEW CEVOTELC_A CEMMETNG_A HOUGVASST_A HOUTENURE_A HOUYRSLIV_A
-1        1          2          2          NA           1           5
-2        1          2          2          NA           1           5
-3        1          2          2          NA           3           2
-  FLUNCH12M1_A FWIC12M_A FSNAP12M_A INCOTHR_A INCRETIRE_A INCWELF_A
-1           NA        NA          2         2           2         2
-2           NA        NA          2         2           1         2
-3           NA        NA          2         2           1         2
-  SSISSDIDSB_A SSISSDIBTH_A INCSSISSDI_A INCSSRR_A INCINTER_A INCWRKO_A
-1            1            2            1         1          2         2
-2           NA           NA            2         1          2         1
-3           NA           NA            2         1          2         2
-  CEVOLUN2_A CEVOLUN1_A REGCARE_A EMPHEALINS_A EMPSICKLV_A EMPWHENWRK_A
-1          2          2         2           NA          NA            3
-2          2          2         2            2           2           NA
-3          2          2         2           NA          NA            4
-  EMPWHYNOT_A EMPNOWRK_A EMPLASTWK_A SCHCURENR_A LANGSOC_A LANGDOC_A LANGMED_A
-1           3          2           2           2        NA        NA        NA
-2          NA         NA           1           2        NA        NA        NA
-3           1          2           2           1        NA        NA        NA
-  LANGHM_A NATUSBORN_A VACAREEV_A VAHOSP_A VADISB_A COMBAT_A AFVETTRN_A AFVET_A
-1        2           1         NA       NA       NA       NA         NA       2
-2        2           1         NA       NA       NA       NA         NA       2
-3        2           1         NA       NA       NA       NA         NA       2
-  EVRMARRIED_A SPOUSEP_A SPOUSLIV_A MARITAL_A ORIENT_A VSLBTWR_A VSLPALF_A
-1           NA        NA          1         1        2        NA        NA
-2            1        NA         NA         3        2        NA        NA
-3            2        NA         NA         3        1         1        NA
-  VSLPA_A VSLBRAIN_A VSLLGDIF_A VSLLGDYS_A VSLLGYR_A VSLSPST_A VSLSPDIF_A
-1      NA         NA         NA         NA         2        NA         NA
-2      NA         NA         NA         NA         2        NA         NA
-3       2          2         NA         NA         2        NA         NA
-  VSLSPDYS_A VSLSPYR_A VSLSWDIF_A VSLSWDYS_A VSLSWYR_A VSLVDIF_A VSLVDYS_A
-1         NA         2         NA         NA         2        NA        NA
-2         NA         2         NA         NA         2        NA        NA
-3         NA         2          1          1         1         1         1
-  VSLVYR1_A PARENTCON3_A PARENTCON2_A PARENTCON1_A SCONNECT4_A SCONNECT3_A
-1         2           NA           NA           NA           0           0
-2         2           NA           NA           NA           0           2
-3         1           NA           NA           NA           0           0
-  SCONNECT2_A SCONNECT1_A LONELY_A SUPPORT_A SMOKELSCR1_A SMOKELSEV1_A
-1           3           3        3         1           NA            2
-2           0           0        4         1           NA            2
-3           3           0        4         2           NA            2
-  CIGAR30D_A CIGARCUR_A CIGAREV_A ECIGNOW_A ECIGEV_A CIG30D_A SMK30D_A CIGNOW_A
-1         NA         NA         2        NA        2       NA       NA       NA
-2          0          3         1        NA        2       NA       NA       NA
-3         NA         NA         2        NA        2       NA       NA       NA
-  SMKNOW_A SMKEV_A TBIEVAL_A TBILEAGUE_A TBISPORT_A TBIHLSBMC_A TBILCDCMG_A
-1        3       1         2          NA          2           1           2
-2        3       1        NA          NA         NA           2           2
-3       NA       2        NA          NA         NA           2           2
-  PAIMOTHER_A PAIMEDITAT_A PAIMASSAGE_A PAIEXRCISE_A PAIYOGA_A PAITALKTPY_A
-1           2            2            2            2         2            2
-2           2            2            2            1         2            2
-3          NA           NA           NA           NA        NA           NA
-  PAICHIRO_A PAIPHYSTPY_A PAIPRSMEDS_A PAIOPIOID_A PAIOTCMEDS_A PAITOOTH3M_A
-1          2            2            2           2            1            1
-2          2            2            2           2            1            1
-3         NA           NA           NA          NA           NA           NA
-  PAIAPG3M_A PAIHDFC3M_A PAILLMB3M_A PAIULMB3M_A PAIBACK3M_A PAIAFFM3M_A
-1          1           2           3           3           2           2
-2          2           1           2           2           1           1
-3         NA          NA          NA          NA          NA          NA
-  PAIWKLM3M_A PAIAMNT_A PAIFRQ3M_A GAD77_A GAD76_A GAD75_A GAD74_A GAD73_A
-1           4         2          4       1       1       4       4       4
-2           1         3          2       1       1       1       1       1
-3          NA        NA          1       1       2       1       2       2
-  GAD72_A GAD71_A PHQ88_A PHQ87_A PHQ86_A PHQ85_A PHQ84_A PHQ83_A PHQ82_A
-1       4       4       2       1       2       4       4       1       2
-2       1       1       1       1       1       2       2       1       1
-3       2       2       2       3       2       2       2       1       2
-  PHQ81_A MHTHND_A MHTHDLY_A MHTPYNOW_A MHTHRPY_A MHRX_A DEPLEVEL_A DEPMED_A
-1       2        2         2         NA         2     NA          2        1
-2       1        2         2         NA         2      2          3        2
-3       1        2         1         NA         2      2          3        2
-  DEPFREQ_A ANXLEVEL_A ANXMED_A ANXFREQ_A HOMEHC12M_A THERA12M_A EYEEX12M_A
-1         1          2        1         1           2          2          2
-2         3          1        2         3           1          2          2
-3         3          3        2         2           2          2          2
-  RSVSHOT_A SHTTETANUS_A TDAPPREG1_A SHTSHINGL2_A SHTPNEUNB_A SHTPNUEV_A
-1         1            1          NA            1           2          1
-2         2            2          NA            2          NA          9
-3        NA            1          NA           NA          NA          2
-  CVDVAC1Y3_A CVDVAC1M3_A SHTCVD192_A SHTFLUY_A SHTFLUM_A SHTFLU12M_A
-1        2024           9           1      2024         9           1
-2          NA          NA           2        NA        NA           2
-3          NA          NA           2        NA        NA           2
-  MNPSTPMED_A MNPPD12M_A MNPRXMED_A MNPSYMP_A BEXAMREAS2_A BEXAMWHEN2_A
-1          NA         NA         NA        NA            2            1
-2          NA         NA         NA        NA           NA           NA
-3          NA         NA         NA        NA           NA           NA
-  BREASTEXAM2_A MAMDNBR_A MAMREASON_A MAMWHEN_A MAMEV_A OVREMEV_A HYSTEV1_A
-1             1         2           2         3       1         2         1
-2            NA        NA          NA        NA      NA        NA        NA
-3            NA        NA          NA        NA      NA        NA        NA
-  CERVICNOT1_A CERVICRES_A TELLCERVIC_A HPVTEST_A PAPTEST_A CERREASON1_A
-1           NA           2            1         1         1            1
-2           NA          NA           NA        NA        NA           NA
-3           NA          NA           NA        NA        NA           NA
-  CERVICWHEN_A CERVICEV1_A PSA5YR1_A PSAREASON_A PSAWHEN_A PSATEST_A
-1            4           1        NA          NA        NA        NA
-2           NA          NA         1           1         1         1
-3           NA          NA        NA          NA        NA        NA
-  COL2TEST6_A COL2TEST5_A COL2TEST4_A COL2TEST3_A COL2TEST2_A COL2TEST1_A
-1          NA          NA          NA          NA          NA          NA
-2          NA          NA          NA          NA          NA          NA
-3          NA          NA          NA          NA          NA          NA
-  COLPROB2_A CGUARDWHE2_A FITCOLG2_A COLOGUARD2_A FITHWHEN2_A FITHEV2_A
-1         NA           NA         NA            2          NA         2
-2         NA           NA         NA            2          NA         2
-3         NA           NA         NA           NA          NA        NA
-  CTCOLWHEN2_A CTCOLEV2_A SIGWHEN2_A COLSIGWHEN2_A COLPAY2_A COLREASON2_A
-1            1          1         NA            NA         1            3
-2           NA          2         NA            NA         2            2
-3           NA         NA         NA            NA        NA           NA
-  COLWHEN2_A COLORECTYP2_A COLORECTEV2_A DIBA1CLAST_A DIBLAST1_A CHOLLAST_A
-1          1             1             1           NA          1          1
-2          5             1             1            1         NA          1
-3         NA            NA            NA           NA          0          1
-  BPLAST_A RXDG12M_A RXDL12M_A RXLS12M_A RXSK12M_A RX12M_A HITTEST_A HITCOMM_A
-1        1         2         2         2         2       1         2         2
-2        1         2         2         2         2       1         2         2
-3        1         2        NA        NA        NA       2         2         2
-  HITLOOK_A ACCSSHOM_A ACCSSINT_A VIRAPP12M_A MEDNG12M_A MEDDL12M_A HOSPONGT_A
-1         2          1          1           2          2          2          2
-2         2          1          1           2          2          2          2
-3         1          1          1           2          2          2          2
-  USPLKIND_A USUALPL_A WELLVIS_A WELLNESS_A LASTDR_A DENNG12M_A DENDL12M_A
-1          1         1        NA          1        1          2          2
-2          1         1        NA          1        1          2          2
-3         NA         2        NA          1        1          2          1
-  DENPREV_A LCVDACT_A SYMPNOW1_A LONGCOVD2_A EVERCOVD_A PAYWORRY_A PAYNOBLLNW_A
-1         6        NA         NA          NA          2          3           NA
-2         1        NA         NA          NA          2          3           NA
-3         1        NA         NA           2          1          2           NA
-  PAYBLL12M_A HINOTMYR_A HINOTYR_A RSNHIOTH_A RSNHIWAIT_A RSNHIMEET_A
-1           2         NA         2         NA          NA          NA
-2           2         NA         2         NA          NA          NA
-3           2         NA        NA          2           2           2
-  RSNHICONF_A RSNHIELIG_A RSNHIWANT_A RSNHICOST_A HISTOPELIG_A HISTOPCOST_A
-1          NA          NA          NA          NA           NA           NA
-2          NA          NA          NA          NA           NA           NA
-3           1           2           2           1            1            2
-  HISTOPAGE_A HISTOPMISS_A HISTOPJOB_A HILASTMY_A HILAST_A MILSPC3_A MILSPC2_A
-1          NA           NA          NA         NA       NA        NA        NA
-2          NA           NA          NA         NA       NA        NA        NA
-3           1            2           2          7        1        NA        NA
-  MILSPC1_A OGHDHP_A OGDEDUC_A OGPREM_A OGXCHNG_A OPHDHP_A OPDEDUC_A OPPREM_A
-1        NA       NA        NA       NA        NA       NA        NA       NA
-2        NA       NA        NA       NA        NA       NA        NA       NA
-3        NA       NA        NA       NA        NA       NA        NA       NA
-  OPXCHNG_A CHHDHP_A CHDEDUC_A CHPREM_A CHXCHNG_A PRVSCOV2_A PRVSCOV1_A
-1        NA       NA        NA       NA        NA         NA          2
-2        NA       NA        NA       NA        NA         NA         NA
-3        NA       NA        NA       NA        NA         NA         NA
-  PRDNCOV2_A PRDNCOV1_A PRRXCOV2_A PRRXCOV1_A HSAHRA2_A HSAHRA1_A PRHDHP2_A
-1         NA          2         NA          1        NA         2        NA
-2         NA         NA         NA         NA        NA        NA        NA
-3         NA         NA         NA         NA        NA        NA        NA
-  PRHDHP1_A PRDEDUC2_A PRDEDUC1_A PLN2PAY6_A PLN2PAY5_A PLN2PAY4_A PLN2PAY3_A
-1         9         NA          1         NA         NA         NA         NA
-2        NA         NA         NA         NA         NA         NA         NA
-3        NA         NA         NA         NA         NA         NA         NA
-  PLN2PAY2_A PLN2PAY1_A PLN1PAY6_A PLN1PAY5_A PLN1PAY4_A PLN1PAY3_A PLN1PAY2_A
-1         NA         NA          2          2          1          2          2
-2         NA         NA         NA         NA         NA         NA         NA
-3         NA         NA         NA         NA         NA         NA         NA
-  PLN1PAY1_A PLNEXCHG2_A PLNEXCHG1_A PRPOLH2_A PRPOLH1_A PRPLCOV2_A PRPLCOV1_A
-1          2          NA          NA        NA        NA         NA          2
-2         NA          NA          NA        NA        NA         NA         NA
-3         NA          NA          NA        NA        NA         NA         NA
-  POLHLD2_A POLHLD1_A MAHDHP_A MADEDUC_A MAPREM_A MAXCHNG_A MCPARTD_A MCVSCOV_A
-1        NA         1       NA        NA       NA        NA         2         2
-2        NA        NA       NA        NA       NA        NA         1         2
-3        NA        NA       NA        NA       NA        NA        NA        NA
-  MCDNCOV_A MCHMO_A MCCHOICE_A MCPART_A SINCOVRX_A SINCOVVS_A SINCOVDE_A
-1         2       1          2        3          2          2          2
-2         2       1          1        3          1          2          2
-3        NA      NA         NA       NA          2          2          2
-  MCAIDPRB_A MCAREPRB_A HIKIND10_A HIKIND09_A HIKIND08_A HIKIND07_A HIKIND06_A
-1         NA          1          2          2          2          2          2
-2         NA         NA          2          2          2          2          2
-3          2         NA          1          2          2          2          2
-  HIKIND05_A HIKIND04_A HIKIND03_A HIKIND02_A HIKIND01_A HICOV_A DEVDONSET_A
-1          2          2          2          2          1       1           2
-2          2          2          2          1          2       1          NA
-3          2          2          2          2          2       2          NA
-  SOCWRKLIM_A SOCSCLPAR_A SOCERRNDS_A UPPOBJCT_A UPPRAISE_A UPPSLFCR_A
-1           1           4           4          1          1          1
-2           2           1           1          1          1          1
-3           2           2           1          1          1          1
-  COGAMTDFF_A COGFRQDFF_A COGTYPEDFF_A COGMEMDFF_A COMDIFF_A EQSTEPS_A
-1          NA          NA           NA           1         1        NA
-2           1           1            1           2         1        NA
-3          NA          NA           NA           1         1        NA
-  EQWLK13M_A EQWLK100_A NOEQSTEPS_A NOEQWLK13M_A NOEQWLK100_A PERASST_A
-1         NA         NA          NA           NA           NA        NA
-2         NA         NA          NA           NA           NA        NA
-3         NA         NA          NA           NA           NA        NA
-  WCHAIR_A CANEWLKR_A STEPS_A WLK13M_A WLK100_A EQUIP_A DIFF_A HEARINGDF_A
-1       NA         NA       2       NA        4       2      4           1
-2       NA         NA       1        2        2       2      1           1
-3       NA         NA       1        1        1       2      1           1
-  HEARAIDFR_A HEARAID_A VISIONDF_A WEARGLSS_A WPHMANGH_A WPHSPRT_A WPHSLEEP_A
-1          NA         2          2          2          3         3          3
-2           1         1          1          1          4         2          1
-3          NA         2          2          2          3         4          3
-  WPHSTRESS_A WPHPHYSA_A WPHDIET_A WPHSOCFC_A WPHQOL_A LIVEBIRTH1_A PREGNOW_A
-1           3          3         5          3        2           NA        NA
-2           2          1         3          1        2           NA        NA
-3           4          3         3          3        2           NA        NA
-  EPIDR_A EPIMED_A EPIEV_A ADHDTHRPY_A ADHDMED_A ADHDNW_A ADHDEV_A DEPEV_A
-1      NA       NA       2          NA        NA       NA        2       1
-2      NA       NA       2          NA        NA       NA        2       1
-3      NA       NA       2           2         2        1        1       2
-  ANXEV_A DEMENEV_A ARTHEV_A COPDEV_A DIBSTRESS_A DIBTYPE_A DIBGLP_A
-1       1         2        1        2          NA        NA       NA
-2       2         2        1        2           4         2        2
-3       1         2        2        2          NA        NA       NA
-  DIBINSSTYR_A DIBINSSTOP_A DIBINSTIME_A DIBINS_A DIBPILL_A DIBEV_A GESDIB_A
-1           NA           NA           NA       NA        NA       2        2
-2           NA           NA           NA        2         1       1       NA
-3           NA           NA           NA       NA        NA       2       NA
-  PREDIB_A CANEV_A ASER12M_A ASAT12M_A ASTILL_A ASEV_A ASPMEDNOWN_A ASPMEDEV_A
-1        2       1        NA        NA       NA      2            1          1
-2        2       2        NA        NA       NA      2           NA          2
-3        2       2        NA        NA       NA      2           NA         NA
-  STREV_A MIEV_A ANGEV_A CHDEV_A CHLMED_A CHL12M_A CHLEV_A HYPMED_A HYP12M_A
-1       2      2       2       2       NA       NA       2       NA       NA
-2       2      2       2       2        2        2       1        2        1
-3       2      2       2       2       NA       NA       2       NA       NA
-  HYPDIF_A HYPEV_A LSATIS4_A PHSTAT_A HHSTAT_A RECTYPE IMPNUM_A ADHDAGETC_A
-1       NA       2         2        3        1      10        1          NA
-2        1       1         1        4        1      10        1          NA
-3       NA       2         2        3        1      10        1           5
-  WPHINDEX_A   WTFA_A     HHX POVRATTC_A
-1         26 10636.86 H012128       1.58
-2         34  2996.86 H000617       4.32
-3         26 29032.44 H033243       0.18</code></pre>
+<pre><code>[1] 24215   577</code></pre>
 </div>
 </div>
-<div style="page-break-after: always;"></div>
+<p><em>577 columns – I only need handful of them.</em></p>
 </section>
-<section id="data-pre-processing" class="level2">
-<h2 class="anchored" data-anchor-id="data-pre-processing">Data Pre-Processing</h2>
+<section id="data-pre-processing" class="level3">
+<h3 class="anchored" data-anchor-id="data-pre-processing">Data Pre-Processing</h3>
 <ol type="1">
 <li>I select all the variables I need for this analysis.</li>
 <li>Since the variables are quite cryptic, I rename them so that they are easily identifiable.</li>
@@ -532,39 +192,44 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>dt <span class="ot">&lt;-</span> dt <span class="sc">|&gt;</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(DISAB3_A, SEX_A, EDUCP_A, AGEP_A, URBRRL23, REGION) <span class="sc">|&gt;</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rename</span>(</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="at">disability_status =</span> DISAB3_A,</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        <span class="at">sex =</span> SEX_A,</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        <span class="at">education =</span> EDUCP_A,</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>        <span class="at">age =</span> AGEP_A,</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>        <span class="at">urban_rural =</span> URBRRL23,</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        <span class="at">region =</span> REGION</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">|&gt;</span></span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>        <span class="at">disability_status =</span> <span class="fu">case_when</span>(</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>                disability_status <span class="sc">==</span> <span class="dv">9</span> <span class="sc">~</span> <span class="cn">NA_real_</span>, <span class="at">.default =</span> disability_status),</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>        <span class="at">disability_status =</span> DISAB3_A,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="at">sex =</span> SEX_A,</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        <span class="at">education =</span> EDUCP_A,</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        <span class="at">age =</span> AGEP_A,</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>        <span class="at">urban_rural =</span> URBRRL23,</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>        <span class="at">region =</span> REGION</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">|&gt;</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>        <span class="at">disability_status =</span> <span class="fu">case_when</span>(</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>                disability_status <span class="sc">==</span> <span class="dv">9</span> <span class="sc">~</span> <span class="cn">NA_real_</span>, </span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>                <span class="at">.default =</span> disability_status),</span>
 <span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>        <span class="at">sex =</span> <span class="fu">case_when</span>(</span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>                sex <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">7</span>, <span class="dv">8</span>, <span class="dv">9</span>) <span class="sc">~</span> <span class="cn">NA_real_</span>, <span class="at">.default =</span> sex),</span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>        <span class="at">education =</span> <span class="fu">case_when</span>(sex <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">97</span>, <span class="dv">98</span>, <span class="dv">99</span>) <span class="sc">~</span> <span class="cn">NA_real_</span>, <span class="at">.default =</span> sex),</span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>        <span class="at">age =</span> </span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>            <span class="fu">case_when</span>(age <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">7</span>, <span class="dv">8</span>, <span class="dv">9</span>) <span class="sc">~</span> <span class="cn">NA_real_</span>, <span class="at">.default =</span> age)</span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(dt)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>                sex <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">7</span>, <span class="dv">8</span>, <span class="dv">9</span>) <span class="sc">~</span> <span class="cn">NA_real_</span>,</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>                <span class="at">.default =</span> sex),</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>        <span class="at">education =</span> <span class="fu">case_when</span>(</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>                education <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">97</span>, <span class="dv">98</span>, <span class="dv">99</span>) <span class="sc">~</span> <span class="cn">NA_real_</span>,</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>                <span class="at">.default =</span> education),</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>        <span class="at">age =</span> <span class="fu">case_when</span>(</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>                age <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">7</span>, <span class="dv">8</span>, <span class="dv">9</span>) <span class="sc">~</span> <span class="cn">NA_real_</span>, </span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>                <span class="at">.default =</span> age)</span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(dt)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>  disability_status sex education age urban_rural region
-1                 1   2         2  71           4      3
-2                 2   1         1  67           4      3
-3                 2   1         1  19           2      3
-4                 2   1         1  71           2      3
-5                 2   2         2  55           2      3
-6                 2   2         2  52           3      3</code></pre>
+1                 1   2         1  71           4      3
+2                 2   1         3  67           4      3
+3                 2   1         2  19           2      3
+4                 2   1         4  71           2      3
+5                 2   2         8  55           2      3
+6                 2   2         4  52           3      3</code></pre>
 </div>
 </div>
-<p>This looks much better.</p>
+<p><em>This looks much cleaner.</em></p>
 </section>
-<section id="missing-data" class="level2">
-<h2 class="anchored" data-anchor-id="missing-data">Missing Data</h2>
-<p>Next I need to deal with missing data. First, I check whether there are any missing values at all.</p>
+<section id="missing-data" class="level3">
+<h3 class="anchored" data-anchor-id="missing-data">Missing Data</h3>
+<p>Next I need to deal with missing data.</p>
+<p>First, I check whether there are any missing values at all.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>total_row <span class="ot">&lt;-</span> <span class="fu">nrow</span>(dt)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>total_row <span class="co"># Display total number of rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -574,11 +239,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>missing <span class="ot">&lt;-</span> <span class="fu">is.na</span>(dt) <span class="sc">|&gt;</span> <span class="fu">sum</span>() <span class="co"># Total missing rows</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>missing <span class="co"># Display the number of missing rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 50</code></pre>
+<pre><code>[1] 108</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(missing <span class="sc">/</span> total_row <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">2</span>) <span class="co"># Percentage of missing rows </span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.21</code></pre>
+<pre><code>[1] 0.45</code></pre>
 </div>
 </div>
 <ol type="1">
@@ -594,8 +259,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p><em>That looks good – No missing data.</em></p>
 </section>
-<section id="recoding-variables" class="level2">
-<h2 class="anchored" data-anchor-id="recoding-variables">Recoding Variables</h2>
+<section id="recoding-variables" class="level3">
+<h3 class="anchored" data-anchor-id="recoding-variables">Recoding Variables</h3>
 <p>In this step, I recode variables to make them simpler and more intuitive.</p>
 <ol start="2" type="1">
 <li>The outcome variable <code>disability_status</code> was also recoded so that:</li>
@@ -619,7 +284,7 @@ Levels: 0 1</code></pre>
 </div>
 </div>
 <ol start="4" type="1">
-<li>I simplified sex:</li>
+<li>I simplified <code>sex</code>:</li>
 </ol>
 <ul>
 <li>1: Male</li>
@@ -658,17 +323,27 @@ Levels: 0 1</code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "integer"</code></pre>
 </div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(dt<span class="sc">$</span>education)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "numeric"</code></pre>
 </div>
-<p>Region is classified as an integer. But it is a categorical one. Therefore, I convert it to a factor.</p>
+</div>
+<p><code>region</code> and <code>education</code> are classified as integer. But they are categorical one. Therefore, I convert them to a factors.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>dt<span class="sc">$</span>region <span class="ot">&lt;-</span> <span class="fu">factor</span>(dt<span class="sc">$</span>region, <span class="at">ordered =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Let us see if the conversion is successful</span></span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(dt<span class="sc">$</span>region)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>dt<span class="sc">$</span>region <span class="ot">&lt;-</span> <span class="fu">factor</span>(dt<span class="sc">$</span>region, <span class="at">ordered =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>dt<span class="sc">$</span>education <span class="ot">&lt;-</span> <span class="fu">factor</span>(dt<span class="sc">$</span>education, <span class="at">ordered =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Let us see if the conversion is successful</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(dt<span class="sc">$</span>region)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "factor"</code></pre>
 </div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(dt<span class="sc">$</span>education)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "ordered" "factor" </code></pre>
+</div>
 </div>
 <p>We are good to go.</p>
+</section>
 </section>
 <section id="data-partitioning" class="level2">
 <h2 class="anchored" data-anchor-id="data-partitioning">Data Partitioning</h2>
@@ -678,162 +353,361 @@ Levels: 0 1</code></pre>
 <li>The rest (30%) will be in the test set.</li>
 </ul>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">123</span>) <span class="co"># Setting random seed</span></span>
-<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="co"># This is because I want to make this code replicable</span></span>
-<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>dt<span class="sc">$</span>id <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="fu">nrow</span>(dt) <span class="co"># Adding a new column named ID</span></span>
-<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="co"># For the first row - ID is 1, for the second row - ID is 2 and so on</span></span>
-<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a><span class="co"># This will act as the primary key in the joining operation later</span></span>
-<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>train <span class="ot">&lt;-</span> <span class="fu">slice_sample</span>(dt, <span class="at">prop =</span> <span class="fl">0.7</span>) <span class="co"># This is also dplyr. I selected a 70% sample.</span></span>
-<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>test <span class="ot">&lt;-</span> <span class="fu">anti_join</span>(dt, train, <span class="at">by =</span> <span class="st">"id"</span>) <span class="co"># I sliced the rest (30%)</span></span>
-<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a><span class="co"># We do not need the id column anymore. So I drop it.</span></span>
-<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>dt <span class="ot">&lt;-</span> <span class="fu">select</span>(dt, <span class="sc">-</span>id)</span>
-<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>train <span class="ot">&lt;-</span> <span class="fu">select</span>(train, <span class="sc">-</span>id)</span>
-<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>test <span class="ot">&lt;-</span> <span class="fu">select</span>(test, <span class="sc">-</span>id)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">123</span>) <span class="co"># Setting random seed</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="co"># This is because I want to make this code replicable</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>dt<span class="sc">$</span>id <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="fu">nrow</span>(dt) <span class="co"># Adding a new column named ID</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a><span class="co"># For the first row - ID is 1, for the second row - ID is 2 and so on</span></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="co"># This will act as the primary key in the joining operation later</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>train <span class="ot">&lt;-</span> <span class="fu">slice_sample</span>(dt, <span class="at">prop =</span> <span class="fl">0.7</span>) <span class="co"># This is also dplyr. I selected a 70% sample.</span></span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>test <span class="ot">&lt;-</span> <span class="fu">anti_join</span>(dt, train, <span class="at">by =</span> <span class="st">"id"</span>) <span class="co"># I sliced the rest (30%)</span></span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a><span class="co"># We do not need the id column anymore. So I drop it.</span></span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>dt <span class="ot">&lt;-</span> <span class="fu">select</span>(dt, <span class="sc">-</span>id)</span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>train <span class="ot">&lt;-</span> <span class="fu">select</span>(train, <span class="sc">-</span>id)</span>
+<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>test <span class="ot">&lt;-</span> <span class="fu">select</span>(test, <span class="sc">-</span>id)</span>
+<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(train)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 16874</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(test)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 7233</code></pre>
+</div>
+</div>
+<p><em>The models will use 16,874 observations training and 7,233 rows will be used to validate all those models.</em></p>
+</section>
+<section id="knn" class="level2">
+<h2 class="anchored" data-anchor-id="knn">KNN</h2>
+<p>I start with one of the most common and simplest classification models: K-Nearest Neighbor.</p>
+<ol type="1">
+<li>KNN cannot be developed using categorical predictors. Therefore, I transform them to numeric and normalize them.</li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="co"># To keep our original training and test data untouched</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="co"># I make copies.</span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>train_norm <span class="ot">&lt;-</span> train</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>test_norm <span class="ot">&lt;-</span> test</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Convert predictors to numeric</span></span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a><span class="co"># sex</span></span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>train_norm<span class="sc">$</span>sex <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(train_norm<span class="sc">$</span>sex)</span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a>test_norm<span class="sc">$</span>sex <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(test_norm<span class="sc">$</span>sex)</span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a><span class="co"># urban_rural</span></span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a>train_norm<span class="sc">$</span>urban_rural <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(train_norm<span class="sc">$</span>urban_rural)</span>
+<span id="cb32-13"><a href="#cb32-13" aria-hidden="true" tabindex="-1"></a>test_norm<span class="sc">$</span>urban_rural <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(test_norm<span class="sc">$</span>urban_rural)</span>
+<span id="cb32-14"><a href="#cb32-14" aria-hidden="true" tabindex="-1"></a><span class="co"># region</span></span>
+<span id="cb32-15"><a href="#cb32-15" aria-hidden="true" tabindex="-1"></a>train_norm<span class="sc">$</span>region <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(train_norm<span class="sc">$</span>region)</span>
+<span id="cb32-16"><a href="#cb32-16" aria-hidden="true" tabindex="-1"></a>test_norm<span class="sc">$</span>region <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(test_norm<span class="sc">$</span>region)</span>
+<span id="cb32-17"><a href="#cb32-17" aria-hidden="true" tabindex="-1"></a><span class="co"># education</span></span>
+<span id="cb32-18"><a href="#cb32-18" aria-hidden="true" tabindex="-1"></a>train_norm<span class="sc">$</span>education <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(train_norm<span class="sc">$</span>education)</span>
+<span id="cb32-19"><a href="#cb32-19" aria-hidden="true" tabindex="-1"></a>test_norm<span class="sc">$</span>education <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(test_norm<span class="sc">$</span>education)</span>
+<span id="cb32-20"><a href="#cb32-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-21"><a href="#cb32-21" aria-hidden="true" tabindex="-1"></a><span class="co"># Normalization</span></span>
+<span id="cb32-22"><a href="#cb32-22" aria-hidden="true" tabindex="-1"></a>norm_values <span class="ot">&lt;-</span> <span class="fu">preProcess</span>(</span>
+<span id="cb32-23"><a href="#cb32-23" aria-hidden="true" tabindex="-1"></a>  train_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>], </span>
+<span id="cb32-24"><a href="#cb32-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="fu">c</span>(<span class="st">"center"</span>, <span class="st">"scale"</span>))</span>
+<span id="cb32-25"><a href="#cb32-25" aria-hidden="true" tabindex="-1"></a>train_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>] <span class="ot">&lt;-</span> <span class="fu">predict</span>(norm_values, train_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>])</span>
+<span id="cb32-26"><a href="#cb32-26" aria-hidden="true" tabindex="-1"></a>test_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>] <span class="ot">&lt;-</span> <span class="fu">predict</span>(norm_values, test_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>])</span>
+<span id="cb32-27"><a href="#cb32-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-28"><a href="#cb32-28" aria-hidden="true" tabindex="-1"></a><span class="co"># Are we good to go?</span></span>
+<span id="cb32-29"><a href="#cb32-29" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(train_norm)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  disability_status        sex  education        age urban_rural     region
+1                 0  1.0736744  0.8051514 -0.9603821   0.4166393  1.2990263
+2                 0 -0.9313258  0.3896354  1.2199478   0.4166393  1.2990263
+3                 0 -0.9313258  0.8051514  0.5818024   0.4166393  0.3315650
+4                 0 -0.9313258 -0.8569123 -0.9603821   0.4166393 -1.6033575
+5                 0  1.0736744  1.2206673 -1.0667397   0.4166393  0.3315650
+6                 0  1.0736744 -0.4413964  1.2199478   0.4166393 -0.6358962</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(test_norm)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  disability_status        sex   education        age urban_rural   region
+1                 0  1.0736744 -1.68794418 -1.8644214   0.4166393 0.331565
+2                 0 -0.9313258 -0.85691233 -0.1095217   0.4166393 0.331565
+3                 0 -0.9313258  0.80515137 -1.6517063   0.4166393 0.331565
+4                 0  1.0736744 -0.02588048 -0.9603821   0.4166393 0.331565
+5                 0 -0.9313258 -0.44139641 -0.4285944   0.4166393 0.331565
+6                 0 -0.9313258 -0.85691233 -1.1199185  -2.4000157 0.331565</code></pre>
+</div>
+</div>
+<p><em>Looks Good! We have properly normalized data.</em></p>
+<ol start="2" type="1">
+<li>Next we decide how many neighbors we should consider. To do that we will choose the optimal <code>k</code>.</li>
+</ol>
+<ul>
+<li>I run classify disability with various values of <code>k</code> (from 1 to 30).</li>
+<li>I test and store their prediction accuracy.</li>
+<li>Only the <code>k</code> value that produces the most accurate prediction is considered as optimal <code>k</code>.</li>
+</ul>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Initialize a data frame with two columns: k and accuracy</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>k_accuracy <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="fu">seq</span>(<span class="dv">1</span>, <span class="dv">30</span>, <span class="dv">1</span>), <span class="co"># k = 1, 2, 3 ... 30</span></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">accuracy =</span> <span class="fu">rep</span>(<span class="dv">0</span>, <span class="dv">30</span>) <span class="co"># Total 30 zeros</span></span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Loop is a smart way to iterate operations.</span></span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">30</span>) {</span>
+<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a>    knn_pred <span class="ot">&lt;-</span> <span class="fu">knn</span>(</span>
+<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a>        train_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>],</span>
+<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a>        test_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>],</span>
+<span id="cb36-12"><a href="#cb36-12" aria-hidden="true" tabindex="-1"></a>        cl <span class="ot">&lt;-</span> train_norm[, <span class="dv">1</span>],</span>
+<span id="cb36-13"><a href="#cb36-13" aria-hidden="true" tabindex="-1"></a>        k <span class="ot">&lt;-</span>  i</span>
+<span id="cb36-14"><a href="#cb36-14" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb36-15"><a href="#cb36-15" aria-hidden="true" tabindex="-1"></a>    k_accuracy[i, <span class="dv">2</span>] <span class="ot">&lt;-</span> <span class="fu">confusionMatrix</span>(</span>
+<span id="cb36-16"><a href="#cb36-16" aria-hidden="true" tabindex="-1"></a>      <span class="at">data =</span> test<span class="sc">$</span>disability_status,</span>
+<span id="cb36-17"><a href="#cb36-17" aria-hidden="true" tabindex="-1"></a>      <span class="at">reference =</span> knn_pred </span>
+<span id="cb36-18"><a href="#cb36-18" aria-hidden="true" tabindex="-1"></a>      )<span class="sc">$</span>overall[<span class="dv">1</span>]</span>
+<span id="cb36-19"><a href="#cb36-19" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb36-20"><a href="#cb36-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb36-21"><a href="#cb36-21" aria-hidden="true" tabindex="-1"></a><span class="co"># Print accuracy table</span></span>
+<span id="cb36-22"><a href="#cb36-22" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(k_accuracy, <span class="dv">4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    k accuracy
+1   1   0.8160
+2   2   0.8786
+3   3   0.8616
+4   4   0.8826
+5   5   0.8763
+6   6   0.8861
+7   7   0.8823
+8   8   0.8850
+9   9   0.8830
+10 10   0.8851
+11 11   0.8846
+12 12   0.8869
+13 13   0.8859
+14 14   0.8877
+15 15   0.8864
+16 16   0.8873
+17 17   0.8870
+18 18   0.8877
+19 19   0.8875
+20 20   0.8879
+21 21   0.8873
+22 22   0.8879
+23 23   0.8877
+24 24   0.8877
+25 25   0.8877
+26 26   0.8879
+27 27   0.8879
+28 28   0.8879
+29 29   0.8879
+30 30   0.8879</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="co"># opt_k  </span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>opt_k <span class="ot">&lt;-</span> <span class="fu">which.max</span>(k_accuracy<span class="sc">$</span>accuracy)</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>opt_k</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 20</code></pre>
+</div>
+</div>
+<ol start="3" type="1">
+<li>We have the optimal <code>k</code>. Now let us predict value and print confusion matrix.</li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Predict using optimal k</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>pred_knn <span class="ot">&lt;-</span> <span class="fu">knn</span>(</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">train =</span> train_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>], </span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">test =</span> test_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>],</span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">cl =</span> train_norm[, <span class="dv">1</span>], </span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">k =</span> opt_k</span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-9"><a href="#cb40-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Confusion matrix</span></span>
+<span id="cb40-10"><a href="#cb40-10" aria-hidden="true" tabindex="-1"></a>conf_mtrx_knn <span class="ot">&lt;-</span> <span class="fu">confusionMatrix</span>(</span>
+<span id="cb40-11"><a href="#cb40-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">reference =</span> pred_knn, </span>
+<span id="cb40-12"><a href="#cb40-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> <span class="fu">as.factor</span>(test_norm<span class="sc">$</span>disability_status))</span>
+<span id="cb40-13"><a href="#cb40-13" aria-hidden="true" tabindex="-1"></a>conf_mtrx_knn</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Confusion Matrix and Statistics
+
+          Reference
+Prediction    0    1
+         0 6410   14
+         1  797   12
+                                             
+               Accuracy : 0.8879             
+                 95% CI : (0.8804, 0.8951)   
+    No Information Rate : 0.9964             
+    P-Value [Acc &gt; NIR] : 1                  
+                                             
+                  Kappa : 0.0219             
+                                             
+ Mcnemar's Test P-Value : &lt;0.0000000000000002
+                                             
+            Sensitivity : 0.88941            
+            Specificity : 0.46154            
+         Pos Pred Value : 0.99782            
+         Neg Pred Value : 0.01483            
+             Prevalence : 0.99641            
+         Detection Rate : 0.88622            
+   Detection Prevalence : 0.88815            
+      Balanced Accuracy : 0.67548            
+                                             
+       'Positive' Class : 0                  
+                                             </code></pre>
+</div>
 </div>
 </section>
-<section id="logistic-regression" class="level2">
-<h2 class="anchored" data-anchor-id="logistic-regression">Logistic Regression</h2>
-<p>My first model is logistic regression. Logistic regression is an obvious choice over linear regression since the outcome variable is categorical.</p>
+<section id="naive-bayes" class="level2">
+<h2 class="anchored" data-anchor-id="naive-bayes">Naive Bayes</h2>
+<p>In the world of classification Naive Bayes is an well-known method.</p>
+<ol type="1">
+<li>I run Naive Bayes model.</li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>mdl_nb <span class="ot">&lt;-</span> <span class="fu">naiveBayes</span>(disability_status <span class="sc">~</span> ., <span class="at">data =</span> train)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<ol start="2" type="1">
+<li>I predict classes using the model we have.</li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Predict classes</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>pred_nb <span class="ot">&lt;-</span> <span class="fu">predict</span>(mdl_nb, <span class="at">newdata =</span> test)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<ol start="3" type="1">
+<li>Print the confusion matrix.</li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Confusion matrix</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>conf_mtrx_nb <span class="ot">&lt;-</span> <span class="fu">confusionMatrix</span>(<span class="at">data =</span> <span class="fu">as.factor</span>(pred_nb), </span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>                <span class="at">reference =</span> <span class="fu">as.factor</span>(test<span class="sc">$</span>disability_status))</span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>conf_mtrx_nb</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Confusion Matrix and Statistics
+
+          Reference
+Prediction    0    1
+         0 6406  803
+         1   18    6
+                                             
+               Accuracy : 0.8865             
+                 95% CI : (0.879, 0.8937)    
+    No Information Rate : 0.8882             
+    P-Value [Acc &gt; NIR] : 0.6809             
+                                             
+                  Kappa : 0.008              
+                                             
+ Mcnemar's Test P-Value : &lt;0.0000000000000002
+                                             
+            Sensitivity : 0.997198           
+            Specificity : 0.007417           
+         Pos Pred Value : 0.888611           
+         Neg Pred Value : 0.250000           
+             Prevalence : 0.888152           
+         Detection Rate : 0.885663           
+   Detection Prevalence : 0.996682           
+      Balanced Accuracy : 0.502307           
+                                             
+       'Positive' Class : 0                  
+                                             </code></pre>
+</div>
+</div>
+</section>
+<section id="sec-logit" class="level2">
+<h2 class="anchored" data-anchor-id="sec-logit">Logistic Regression</h2>
+<p>Logistic regression is an obvious choice over linear regression since the outcome variable is categorical.</p>
 <ol type="1">
 <li>I build the model.</li>
 <li>I print the summary.</li>
 </ol>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>mdl_logit <span class="ot">&lt;-</span> <span class="fu">glm</span>(</span>
-<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">formula =</span> disability_status <span class="sc">~</span> ., </span>
-<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> train, </span>
-<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">family =</span> <span class="st">"binomial"</span>) <span class="co"># Since this is a logistic regression</span></span>
-<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(mdl_logit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>mdl_logit <span class="ot">&lt;-</span> <span class="fu">glm</span>(</span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">formula =</span> disability_status <span class="sc">~</span> ., </span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> train, </span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">family =</span> <span class="st">"binomial"</span>) <span class="co"># Hence this is a "logistic"</span></span>
+<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb46-6"><a href="#cb46-6" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(mdl_logit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Call:
 glm(formula = disability_status ~ ., family = "binomial", data = train)
 
-Coefficients: (1 not defined because of singularities)
-              Estimate Std. Error z value Pr(&gt;|z|)    
-(Intercept)  -3.820923   0.128642 -29.702  &lt; 2e-16 ***
-sex1         -0.094970   0.050305  -1.888   0.0590 .  
-education           NA         NA      NA       NA    
-age           0.034466   0.001486  23.192  &lt; 2e-16 ***
-urban_rural1 -0.373151   0.062416  -5.978 2.25e-09 ***
-region2       0.146029   0.078975   1.849   0.0644 .  
-region3       0.161148   0.072096   2.235   0.0254 *  
-region4      -0.056319   0.081288  -0.693   0.4884    
+Coefficients:
+              Estimate Std. Error z value             Pr(&gt;|z|)    
+(Intercept)  -3.985669   0.134825 -29.562 &lt; 0.0000000000000002 ***
+sex1         -0.069167   0.051050  -1.355              0.17545    
+education.L  -1.608370   0.130906 -12.286 &lt; 0.0000000000000002 ***
+education.Q  -0.365269   0.119190  -3.065              0.00218 ** 
+education.C  -0.073623   0.113734  -0.647              0.51742    
+education^4   0.200765   0.122619   1.637              0.10156    
+education^5   0.060468   0.117323   0.515              0.60628    
+education^6   0.142705   0.114408   1.247              0.21227    
+education^7  -0.436223   0.104121  -4.190            0.0000279 ***
+education^8   0.008532   0.084328   0.101              0.91941    
+education^9   0.007168   0.084568   0.085              0.93245    
+age           0.035728   0.001511  23.646 &lt; 0.0000000000000002 ***
+urban_rural1 -0.265952   0.063463  -4.191            0.0000278 ***
+region2       0.146175   0.081502   1.794              0.07289 .  
+region3       0.211717   0.074064   2.859              0.00426 ** 
+region4      -0.026591   0.083570  -0.318              0.75034    
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 
 (Dispersion parameter for binomial family taken to be 1)
 
-    Null deviance: 11907  on 16932  degrees of freedom
-Residual deviance: 11208  on 16926  degrees of freedom
-AIC: 11222
+    Null deviance: 11926  on 16873  degrees of freedom
+Residual deviance: 10799  on 16858  degrees of freedom
+AIC: 10831
 
 Number of Fisher Scoring iterations: 5</code></pre>
 </div>
 </div>
 <ol start="3" type="1">
 <li>Next I predict probability using <code>predict()</code> and store it to <code>pred_logit</code>.</li>
-<li>My threshold is 0.3. If the probability is less than that, I classify it as 0 (no disability); otherwise, the respondent is disabled. In the beginning, I set the threshold 0.5. However, it produced no disability (1) at all. Since disabled people are underrepresented, I moved the bar so that it is more sensitive towards the disabled individuals.</li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>pred_logit <span class="ot">&lt;-</span> <span class="fu">predict</span>(</span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>  mdl_logit, </span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">"response"</span>, </span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">newdata =</span> test)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<ol start="4" type="1">
+<li>I do classification based on probability. My threshold is 0.3. If the probability is less than that, I classify it as 0 (no disability); otherwise, the respondent is disabled. In the beginning, I set the threshold 0.5. However, it produced no disability (1) at all. Since disabled people are underrepresented, I moved the bar so that it is more sensitive towards the disabled individuals.</li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>pred_logit <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(pred_logit <span class="sc">&gt;=</span> <span class="fl">0.3</span>, <span class="st">"1"</span>, <span class="st">"0"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<ol start="5" type="1">
 <li>Finally, I print the confusion matrix. This will help us to assess model accuracy.</li>
 </ol>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>pred_logit <span class="ot">&lt;-</span> <span class="fu">predict</span>(</span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  mdl_logit, </span>
-<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">"response"</span>, </span>
-<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">newdata =</span> test)</span>
-<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>pred_logit <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(pred_logit <span class="sc">&gt;=</span> <span class="fl">0.3</span>, <span class="st">"1"</span>, <span class="st">"0"</span>)</span>
-<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a><span class="fu">confusionMatrix</span>(</span>
-<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span>  <span class="fu">as.factor</span>(test<span class="sc">$</span>disability_status) <span class="sc">|&gt;</span> <span class="fu">relevel</span>(<span class="at">ref =</span> <span class="st">"1"</span>),</span>
-<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">reference =</span> <span class="fu">as.factor</span>(pred_logit) <span class="sc">|&gt;</span> <span class="fu">relevel</span>(<span class="at">ref =</span> <span class="st">"1"</span>)</span>
-<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>conf_mtrx_logit <span class="ot">&lt;-</span> <span class="fu">confusionMatrix</span>(</span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span>  <span class="fu">as.factor</span>(test<span class="sc">$</span>disability_status) <span class="sc">|&gt;</span> <span class="fu">relevel</span>(<span class="at">ref =</span> <span class="st">"1"</span>),</span>
+<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">reference =</span> <span class="fu">as.factor</span>(pred_logit) <span class="sc">|&gt;</span> <span class="fu">relevel</span>(<span class="at">ref =</span> <span class="st">"1"</span>)</span>
+<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb50-5"><a href="#cb50-5" aria-hidden="true" tabindex="-1"></a>conf_mtrx_logit</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Confusion Matrix and Statistics
 
           Reference
 Prediction    1    0
-         1   24  803
-         0   43 6387
-                                          
-               Accuracy : 0.8834          
-                 95% CI : (0.8758, 0.8907)
-    No Information Rate : 0.9908          
-    P-Value [Acc &gt; NIR] : 1               
-                                          
-                  Kappa : 0.0372          
-                                          
- Mcnemar's Test P-Value : &lt;2e-16          
-                                          
-            Sensitivity : 0.358209        
-            Specificity : 0.888317        
-         Pos Pred Value : 0.029021        
-         Neg Pred Value : 0.993313        
-             Prevalence : 0.009232        
-         Detection Rate : 0.003307        
-   Detection Prevalence : 0.113959        
-      Balanced Accuracy : 0.623263        
-                                          
-       'Positive' Class : 1               
-                                          </code></pre>
-</div>
-</div>
-</section>
-<section id="random-forest" class="level2">
-<h2 class="anchored" data-anchor-id="random-forest">Random Forest</h2>
-<p>The second model is Random Forest. This is an improved version of a decision tree. Therefore, I did not include a decision tree in this analysis.</p>
-<ol type="1">
-<li>I first build the model.</li>
-</ol>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>mdl_rf <span class="ot">&lt;-</span> <span class="fu">randomForest</span>(</span>
-<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">formula =</span> disability_status <span class="sc">~</span> ., </span>
-<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> train)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<ol start="2" type="1">
-<li>Then I predict using the test data.</li>
-</ol>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>pred_rf <span class="ot">&lt;-</span> <span class="fu">predict</span>(mdl_rf, <span class="at">newdata =</span> test)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<ol start="3" type="1">
-<li>I print the confusion matrix.</li>
-</ol>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">confusionMatrix</span>(</span>
-<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> <span class="fu">as.factor</span>(test<span class="sc">$</span>disability_status) <span class="sc">|&gt;</span> <span class="fu">relevel</span>(<span class="at">ref =</span> <span class="st">"1"</span>),</span>
-<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">reference =</span> pred_rf <span class="sc">|&gt;</span> <span class="fu">relevel</span>(<span class="at">ref =</span> <span class="st">"1"</span>)</span>
-<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>Confusion Matrix and Statistics
-
-          Reference
-Prediction    1    0
-         1    0  827
-         0    0 6430
-                                          
-               Accuracy : 0.886           
-                 95% CI : (0.8785, 0.8933)
-    No Information Rate : 1               
-    P-Value [Acc &gt; NIR] : 1               
-                                          
-                  Kappa : 0               
-                                          
- Mcnemar's Test P-Value : &lt;2e-16          
-                                          
-            Sensitivity :    NA           
-            Specificity : 0.886           
-         Pos Pred Value :    NA           
-         Neg Pred Value :    NA           
-             Prevalence : 0.000           
-         Detection Rate : 0.000           
-   Detection Prevalence : 0.114           
-      Balanced Accuracy :    NA           
-                                          
-       'Positive' Class : 1               
-                                          </code></pre>
+         1  104  705
+         0  194 6230
+                                             
+               Accuracy : 0.8757             
+                 95% CI : (0.8679, 0.8832)   
+    No Information Rate : 0.9588             
+    P-Value [Acc &gt; NIR] : 1                  
+                                             
+                  Kappa : 0.1359             
+                                             
+ Mcnemar's Test P-Value : &lt;0.0000000000000002
+                                             
+            Sensitivity : 0.34899            
+            Specificity : 0.89834            
+         Pos Pred Value : 0.12855            
+         Neg Pred Value : 0.96980            
+             Prevalence : 0.04120            
+         Detection Rate : 0.01438            
+   Detection Prevalence : 0.11185            
+      Balanced Accuracy : 0.62367            
+                                             
+       'Positive' Class : 1                  
+                                             </code></pre>
 </div>
 </div>
 </section>
@@ -844,334 +718,206 @@ Prediction    1    0
 <li>I train the model.</li>
 </ol>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>mdl_svm <span class="ot">&lt;-</span> <span class="fu">svm</span>(disability_status <span class="sc">~</span> ., <span class="at">data =</span> train)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>mdl_svm <span class="ot">&lt;-</span> <span class="fu">svm</span>(disability_status <span class="sc">~</span> ., <span class="at">data =</span> train)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <ol start="2" type="1">
 <li>I predict probabilities using the model (trained with the train subset) and test data.</li>
 </ol>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>pred_svm <span class="ot">&lt;-</span> <span class="fu">predict</span>(mdl_svm, test)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>pred_svm <span class="ot">&lt;-</span> <span class="fu">predict</span>(mdl_svm, test)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <ol start="3" type="1">
 <li>Then I print the confusion matrix.</li>
 </ol>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">confusionMatrix</span>(</span>
-<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> <span class="fu">as.factor</span>(test<span class="sc">$</span>disability_status) <span class="sc">|&gt;</span> <span class="fu">relevel</span>(<span class="at">ref =</span> <span class="st">"1"</span>),</span>
-<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">reference =</span> pred_svm <span class="sc">|&gt;</span> <span class="fu">relevel</span>(<span class="at">ref =</span> <span class="st">"1"</span>)</span>
-<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>conf_mtrx_svm <span class="ot">&lt;-</span> <span class="fu">confusionMatrix</span>(</span>
+<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> <span class="fu">as.factor</span>(test<span class="sc">$</span>disability_status) <span class="sc">|&gt;</span> <span class="fu">relevel</span>(<span class="at">ref =</span> <span class="st">"1"</span>),</span>
+<span id="cb54-3"><a href="#cb54-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">reference =</span> pred_svm <span class="sc">|&gt;</span> <span class="fu">relevel</span>(<span class="at">ref =</span> <span class="st">"1"</span>)</span>
+<span id="cb54-4"><a href="#cb54-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb54-5"><a href="#cb54-5" aria-hidden="true" tabindex="-1"></a>conf_mtrx_svm</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Confusion Matrix and Statistics
 
           Reference
 Prediction    1    0
-         1    0  827
-         0    0 6430
-                                          
-               Accuracy : 0.886           
-                 95% CI : (0.8785, 0.8933)
-    No Information Rate : 1               
-    P-Value [Acc &gt; NIR] : 1               
-                                          
-                  Kappa : 0               
-                                          
- Mcnemar's Test P-Value : &lt;2e-16          
-                                          
-            Sensitivity :    NA           
-            Specificity : 0.886           
-         Pos Pred Value :    NA           
-         Neg Pred Value :    NA           
-             Prevalence : 0.000           
-         Detection Rate : 0.000           
-   Detection Prevalence : 0.114           
-      Balanced Accuracy :    NA           
-                                          
-       'Positive' Class : 1               
-                                          </code></pre>
+         1    0  809
+         0    0 6424
+                                             
+               Accuracy : 0.8882             
+                 95% CI : (0.8807, 0.8953)   
+    No Information Rate : 1                  
+    P-Value [Acc &gt; NIR] : 1                  
+                                             
+                  Kappa : 0                  
+                                             
+ Mcnemar's Test P-Value : &lt;0.0000000000000002
+                                             
+            Sensitivity :     NA             
+            Specificity : 0.8882             
+         Pos Pred Value :     NA             
+         Neg Pred Value :     NA             
+             Prevalence : 0.0000             
+         Detection Rate : 0.0000             
+   Detection Prevalence : 0.1118             
+      Balanced Accuracy :     NA             
+                                             
+       'Positive' Class : 1                  
+                                             </code></pre>
 </div>
 </div>
 </section>
-<section id="knn" class="level2">
-<h2 class="anchored" data-anchor-id="knn">kNN</h2>
-<p>Next, I do something simple but effective: KNN. 1. KNN cannot be developed on categorical predictors. Therefore, I transform them to numeric and scale them.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="co"># To keep our original training and test data untouched</span></span>
-<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="co"># I make copies.</span></span>
-<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>train_norm <span class="ot">&lt;-</span> train</span>
-<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>test_norm <span class="ot">&lt;-</span> test</span>
-<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Convert predictors to numeric</span></span>
-<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Sex</span></span>
-<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a>train_norm<span class="sc">$</span>sex <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(train_norm<span class="sc">$</span>sex)</span>
-<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a>test_norm<span class="sc">$</span>sex <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(test_norm<span class="sc">$</span>sex)</span>
-<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a><span class="co"># urban_rural</span></span>
-<span id="cb37-12"><a href="#cb37-12" aria-hidden="true" tabindex="-1"></a>train_norm<span class="sc">$</span>urban_rural <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(train_norm<span class="sc">$</span>urban_rural)</span>
-<span id="cb37-13"><a href="#cb37-13" aria-hidden="true" tabindex="-1"></a>test_norm<span class="sc">$</span>urban_rural <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(test_norm<span class="sc">$</span>urban_rural)</span>
-<span id="cb37-14"><a href="#cb37-14" aria-hidden="true" tabindex="-1"></a>train_norm<span class="sc">$</span>region <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(train_norm<span class="sc">$</span>region)</span>
-<span id="cb37-15"><a href="#cb37-15" aria-hidden="true" tabindex="-1"></a>test_norm<span class="sc">$</span>region <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(test_norm<span class="sc">$</span>region)</span>
-<span id="cb37-16"><a href="#cb37-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-17"><a href="#cb37-17" aria-hidden="true" tabindex="-1"></a>norm_values <span class="ot">&lt;-</span> <span class="fu">preProcess</span>(train_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>], <span class="at">method =</span> <span class="fu">c</span>(<span class="st">"center"</span>, <span class="st">"scale"</span>))</span>
-<span id="cb37-18"><a href="#cb37-18" aria-hidden="true" tabindex="-1"></a>train_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>] <span class="ot">&lt;-</span> <span class="fu">predict</span>(norm_values, train_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>])</span>
-<span id="cb37-19"><a href="#cb37-19" aria-hidden="true" tabindex="-1"></a>test_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>] <span class="ot">&lt;-</span> <span class="fu">predict</span>(norm_values, test_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>])</span>
-<span id="cb37-20"><a href="#cb37-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-21"><a href="#cb37-21" aria-hidden="true" tabindex="-1"></a><span class="co"># Let us check whether all predictors properly normalized</span></span>
-<span id="cb37-22"><a href="#cb37-22" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(train_norm)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>  disability_status        sex  education        age urban_rural     region
-1                 0  1.0748741 -1.0748741 -0.4324042    0.420271  1.3060397
-2                 0 -0.9302866  0.9302866  0.2074589    0.420271  1.3060397
-3                 0  1.0748741 -1.0748741 -1.1255893    0.420271  0.3370536
-4                 0 -0.9302866  0.9302866  0.2607809    0.420271 -1.6009187
-5                 0 -0.9302866  0.9302866  0.2074589    0.420271  0.3370536
-6                 0 -0.9302866  0.9302866 -1.0722674    0.420271  0.3370536</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(test_norm)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>  disability_status        sex  education        age urban_rural    region
-1                 0  1.0748741 -1.0748741 -1.8720963    0.420271 0.3370536
-2                 0 -0.9302866  0.9302866 -0.1124726    0.420271 0.3370536
-3                 0 -0.9302866  0.9302866 -1.6588086    0.420271 0.3370536
-4                 0  1.0748741 -1.0748741 -0.9656235    0.420271 0.3370536
-5                 0 -0.9302866  0.9302866 -0.4324042    0.420271 0.3370536
-6                 0 -0.9302866  0.9302866 -1.1255893   -2.379276 0.3370536</code></pre>
-</div>
-</div>
-<p><em>Looks Good! We have properly scaled data.</em></p>
-<ol start="2" type="1">
-<li>Next we decide how many neighbors we should consider. To do that we will choose the optimal <code>k</code>.</li>
+<section id="random-forest" class="level2">
+<h2 class="anchored" data-anchor-id="random-forest">Random Forest</h2>
+<p>Random Forest is an improved version of a decision tree. Therefore, I did not include a decision tree in this analysis.</p>
+<ol type="1">
+<li>I first build the model.</li>
 </ol>
-<ul>
-<li>I run classify disability with various values of <code>k</code> (from 1 to 30).</li>
-<li>I test and store their prediction accuracy.</li>
-<li>Only the <code>k</code> value that produces the most accurate prediction is considered as optimal <code>k</code>.</li>
-</ul>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Initialize a data frame with two columns: k and accuracy</span></span>
-<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>k_accuracy <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="fu">seq</span>(<span class="dv">1</span>, <span class="dv">30</span>, <span class="dv">1</span>), <span class="co"># k = 1, 2, 3 ... 30</span></span>
-<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">accuracy =</span> <span class="fu">rep</span>(<span class="dv">0</span>, <span class="dv">30</span>) <span class="co"># Total 30 zeros</span></span>
-<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Loop is a smart way to iterate operations.</span></span>
-<span id="cb41-8"><a href="#cb41-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">30</span>) {</span>
-<span id="cb41-9"><a href="#cb41-9" aria-hidden="true" tabindex="-1"></a>    knn_pred <span class="ot">&lt;-</span> <span class="fu">knn</span>(</span>
-<span id="cb41-10"><a href="#cb41-10" aria-hidden="true" tabindex="-1"></a>        train_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>],</span>
-<span id="cb41-11"><a href="#cb41-11" aria-hidden="true" tabindex="-1"></a>        test_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>],</span>
-<span id="cb41-12"><a href="#cb41-12" aria-hidden="true" tabindex="-1"></a>        cl <span class="ot">&lt;-</span> train_norm[, <span class="dv">1</span>],</span>
-<span id="cb41-13"><a href="#cb41-13" aria-hidden="true" tabindex="-1"></a>        k <span class="ot">&lt;-</span>  i</span>
-<span id="cb41-14"><a href="#cb41-14" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb41-15"><a href="#cb41-15" aria-hidden="true" tabindex="-1"></a>    k_accuracy[i, <span class="dv">2</span>] <span class="ot">&lt;-</span> <span class="fu">confusionMatrix</span>(</span>
-<span id="cb41-16"><a href="#cb41-16" aria-hidden="true" tabindex="-1"></a>      <span class="at">data =</span> test<span class="sc">$</span>disability_status,</span>
-<span id="cb41-17"><a href="#cb41-17" aria-hidden="true" tabindex="-1"></a>      <span class="at">reference =</span> knn_pred </span>
-<span id="cb41-18"><a href="#cb41-18" aria-hidden="true" tabindex="-1"></a>      )<span class="sc">$</span>overall[<span class="dv">1</span>]</span>
-<span id="cb41-19"><a href="#cb41-19" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb41-20"><a href="#cb41-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb41-21"><a href="#cb41-21" aria-hidden="true" tabindex="-1"></a><span class="co"># Print accuracy table</span></span>
-<span id="cb41-22"><a href="#cb41-22" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(k_accuracy, <span class="dv">4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>    k accuracy
-1   1   0.8111
-2   2   0.8752
-3   3   0.8625
-4   4   0.8789
-5   5   0.8735
-6   6   0.8841
-7   7   0.8819
-8   8   0.8838
-9   9   0.8831
-10 10   0.8833
-11 11   0.8833
-12 12   0.8830
-13 13   0.8834
-14 14   0.8859
-15 15   0.8859
-16 16   0.8865
-17 17   0.8865
-18 18   0.8865
-19 19   0.8865
-20 20   0.8865
-21 21   0.8865
-22 22   0.8865
-23 23   0.8865
-24 24   0.8865
-25 25   0.8865
-26 26   0.8865
-27 27   0.8865
-28 28   0.8865
-29 29   0.8865
-30 30   0.8865</code></pre>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>mdl_rf <span class="ot">&lt;-</span> <span class="fu">randomForest</span>(</span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">formula =</span> disability_status <span class="sc">~</span> ., </span>
+<span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> train)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="co"># opt_k  </span></span>
-<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>opt_k <span class="ot">&lt;-</span> <span class="fu">which.max</span>(k_accuracy<span class="sc">$</span>accuracy)</span>
-<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>opt_k</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 16</code></pre>
-</div>
+<ol start="2" type="1">
+<li>Then I predict using the test data.</li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>pred_rf <span class="ot">&lt;-</span> <span class="fu">predict</span>(mdl_rf, <span class="at">newdata =</span> test)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <ol start="3" type="1">
-<li>We have the optimal <code>k</code>. Now let us predict value and print confusion matrix.</li>
+<li>I print the confusion matrix.</li>
 </ol>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Predict using optimal k</span></span>
-<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>pred_knn <span class="ot">&lt;-</span> <span class="fu">knn</span>(</span>
-<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">train =</span> train_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>], </span>
-<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">test =</span> test_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>],</span>
-<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">cl =</span> train_norm[, <span class="dv">1</span>], </span>
-<span id="cb45-7"><a href="#cb45-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">k =</span> opt_k</span>
-<span id="cb45-8"><a href="#cb45-8" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb45-9"><a href="#cb45-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb45-10"><a href="#cb45-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Confusion matrix</span></span>
-<span id="cb45-11"><a href="#cb45-11" aria-hidden="true" tabindex="-1"></a><span class="fu">confusionMatrix</span>(</span>
-<span id="cb45-12"><a href="#cb45-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">reference =</span> pred_knn, </span>
-<span id="cb45-13"><a href="#cb45-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> <span class="fu">as.factor</span>(test_norm<span class="sc">$</span>disability_status))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a>conf_mtrx_rf <span class="ot">&lt;-</span> <span class="fu">confusionMatrix</span>(</span>
+<span id="cb58-2"><a href="#cb58-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> <span class="fu">as.factor</span>(test<span class="sc">$</span>disability_status) <span class="sc">|&gt;</span> <span class="fu">relevel</span>(<span class="at">ref =</span> <span class="st">"1"</span>),</span>
+<span id="cb58-3"><a href="#cb58-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">reference =</span> pred_rf <span class="sc">|&gt;</span> <span class="fu">relevel</span>(<span class="at">ref =</span> <span class="st">"1"</span>)</span>
+<span id="cb58-4"><a href="#cb58-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb58-5"><a href="#cb58-5" aria-hidden="true" tabindex="-1"></a>conf_mtrx_rf</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Confusion Matrix and Statistics
 
           Reference
-Prediction    0    1
-         0 6410   20
-         1  804   23
-                                          
-               Accuracy : 0.8865          
-                 95% CI : (0.8789, 0.8937)
-    No Information Rate : 0.9941          
-    P-Value [Acc &gt; NIR] : 1               
-                                          
-                  Kappa : 0.0421          
-                                          
- Mcnemar's Test P-Value : &lt;2e-16          
-                                          
-            Sensitivity : 0.88855         
-            Specificity : 0.53488         
-         Pos Pred Value : 0.99689         
-         Neg Pred Value : 0.02781         
-             Prevalence : 0.99407         
-         Detection Rate : 0.88329         
-   Detection Prevalence : 0.88604         
-      Balanced Accuracy : 0.71172         
-                                          
-       'Positive' Class : 0               
-                                          </code></pre>
-</div>
-</div>
-</section>
-<section id="naive-bayes" class="level2">
-<h2 class="anchored" data-anchor-id="naive-bayes">Naive Bayes</h2>
-<p>In the world of classification Naive Bayes is an well-known method. 1. I run naive bayes model.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>mdl_nb <span class="ot">&lt;-</span> <span class="fu">naiveBayes</span>(disability_status <span class="sc">~</span> ., <span class="at">data =</span> train)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<ol start="2" type="1">
-<li>I predict classes using the model we have.</li>
-</ol>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Predict classes</span></span>
-<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>pred_nb <span class="ot">&lt;-</span> <span class="fu">predict</span>(mdl_nb, <span class="at">newdata =</span> test)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<ol start="3" type="1">
-<li>Print the confusion matrix.</li>
-</ol>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Confusion matrix</span></span>
-<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a><span class="fu">confusionMatrix</span>(<span class="at">data =</span> <span class="fu">as.factor</span>(pred_nb), </span>
-<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a>                <span class="at">reference =</span> <span class="fu">as.factor</span>(test<span class="sc">$</span>disability_status))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>Confusion Matrix and Statistics
-
-          Reference
-Prediction    0    1
-         0 6430  827
-         1    0    0
-                                          
-               Accuracy : 0.886           
-                 95% CI : (0.8785, 0.8933)
-    No Information Rate : 0.886           
-    P-Value [Acc &gt; NIR] : 0.5093          
-                                          
-                  Kappa : 0               
-                                          
- Mcnemar's Test P-Value : &lt;2e-16          
-                                          
-            Sensitivity : 1.000           
-            Specificity : 0.000           
-         Pos Pred Value : 0.886           
-         Neg Pred Value :   NaN           
-             Prevalence : 0.886           
-         Detection Rate : 0.886           
-   Detection Prevalence : 1.000           
-      Balanced Accuracy : 0.500           
-                                          
-       'Positive' Class : 0               
-                                          </code></pre>
+Prediction    1    0
+         1   12  797
+         0   17 6407
+                                             
+               Accuracy : 0.8875             
+                 95% CI : (0.88, 0.8947)     
+    No Information Rate : 0.996              
+    P-Value [Acc &gt; NIR] : 1                  
+                                             
+                  Kappa : 0.0211             
+                                             
+ Mcnemar's Test P-Value : &lt;0.0000000000000002
+                                             
+            Sensitivity : 0.413793           
+            Specificity : 0.889367           
+         Pos Pred Value : 0.014833           
+         Neg Pred Value : 0.997354           
+             Prevalence : 0.004009           
+         Detection Rate : 0.001659           
+   Detection Prevalence : 0.111848           
+      Balanced Accuracy : 0.651580           
+                                             
+       'Positive' Class : 1                  
+                                             </code></pre>
 </div>
 </div>
 </section>
 <section id="neural-network" class="level2">
 <h2 class="anchored" data-anchor-id="neural-network">Neural Network</h2>
+<p>Lastly we use the most advanced model: Neural Network. - I build the model using normalized training data. - Since we have only 5 predictors, I decided to keep the number of layers 2. It will also be easy to visualize and use less computational power.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Neural network is built</span></span>
-<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Linear output is false because we need probabilities which will be</span></span>
-<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a><span class="co"># used to predict classes.</span></span>
-<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a>mdl_nn <span class="ot">&lt;-</span> <span class="fu">neuralnet</span>(disability_status <span class="sc">~</span> ., </span>
-<span id="cb51-5"><a href="#cb51-5" aria-hidden="true" tabindex="-1"></a>                <span class="at">data =</span> train_norm, </span>
-<span id="cb51-6"><a href="#cb51-6" aria-hidden="true" tabindex="-1"></a>                <span class="at">linear.output =</span> <span class="cn">FALSE</span>, </span>
-<span id="cb51-7"><a href="#cb51-7" aria-hidden="true" tabindex="-1"></a>                <span class="at">hidden =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>mdl_nn <span class="ot">&lt;-</span> <span class="fu">neuralnet</span>(disability_status <span class="sc">~</span> ., </span>
+<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a>                <span class="at">data =</span> train_norm, </span>
+<span id="cb60-3"><a href="#cb60-3" aria-hidden="true" tabindex="-1"></a>                <span class="co"># Since the outcome variable is categorical</span></span>
+<span id="cb60-4"><a href="#cb60-4" aria-hidden="true" tabindex="-1"></a>                <span class="at">linear.output =</span> <span class="cn">FALSE</span>, </span>
+<span id="cb60-5"><a href="#cb60-5" aria-hidden="true" tabindex="-1"></a>                <span class="at">hidden =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>This is how our neural network looks like:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(<span class="at">family =</span> <span class="st">"mono"</span>)</span>
-<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plotnet</span>(mdl_nn, <span class="at">pad_x =</span> <span class="fl">0.8</span>, <span class="at">cex =</span> <span class="fl">0.8</span>, <span class="at">circle_col =</span> <span class="st">"white"</span>, <span class="at">bord_col =</span> <span class="st">"black"</span>) <span class="co"># I plotnet because plot() was not rendered in rmd.</span></span>
-<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(<span class="at">family =</span> <span class="st">"serif"</span>)</span>
-<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a><span class="fu">title</span>(<span class="at">main =</span> <span class="st">"Neural Network for Predicting Disability Status"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb61"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(<span class="at">family =</span> <span class="st">"mono"</span>)</span>
+<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plotnet</span>(mdl_nn, <span class="at">pad_x =</span> <span class="fl">0.8</span>, <span class="at">cex =</span> <span class="fl">0.8</span>, <span class="at">circle_col =</span> <span class="st">"white"</span>, <span class="at">bord_col =</span> <span class="st">"black"</span>) <span class="co"># I plotnet because plot() was not rendered in rmd.</span></span>
+<span id="cb61-3"><a href="#cb61-3" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(<span class="at">family =</span> <span class="st">"serif"</span>)</span>
+<span id="cb61-4"><a href="#cb61-4" aria-hidden="true" tabindex="-1"></a><span class="fu">title</span>(<span class="at">main =</span> <span class="st">"Neural Network for Predicting Disability Status"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="index_files/figure-html/unnamed-chunk-27-1.png" class="img-fluid figure-img" width="672"></p>
+<p><img src="index_files/figure-html/unnamed-chunk-29-1.png" class="img-fluid figure-img" width="672"></p>
 </figure>
 </div>
 </div>
 </div>
+<p>In the end, like all our previous models, I predict class for test data and print the confusion matrix. My threshold is 0.3 the reason is same as <a href="#sec-logit" class="quarto-xref">Section&nbsp;0.6</a>.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Probabilities are predicted</span></span>
-<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>pred_nn <span class="ot">&lt;-</span> <span class="fu">predict</span>(mdl_nn, test_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>]) </span>
-<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Classes are determined based on cut off points</span></span>
-<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>pred_nn <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(pred_nn[,<span class="dv">2</span>] <span class="sc">&gt;</span> <span class="fl">0.3</span>, <span class="st">"1"</span>, <span class="st">"0"</span>)</span>
-<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a><span class="fu">confusionMatrix</span>(<span class="at">data =</span> <span class="fu">as.factor</span>(pred_nn) <span class="sc">|&gt;</span> </span>
-<span id="cb53-6"><a href="#cb53-6" aria-hidden="true" tabindex="-1"></a>                  <span class="fu">relevel</span>(<span class="at">ref =</span> <span class="st">"1"</span>), </span>
-<span id="cb53-7"><a href="#cb53-7" aria-hidden="true" tabindex="-1"></a>                <span class="at">reference =</span> <span class="fu">as.factor</span>(test_norm<span class="sc">$</span>disability_status) <span class="sc">|&gt;</span></span>
-<span id="cb53-8"><a href="#cb53-8" aria-hidden="true" tabindex="-1"></a>                  <span class="fu">relevel</span>(<span class="at">ref =</span> <span class="st">"1"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Probabilities are predicted</span></span>
+<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a>pred_nn <span class="ot">&lt;-</span> <span class="fu">predict</span>(mdl_nn, test_norm[, <span class="dv">2</span><span class="sc">:</span><span class="dv">6</span>]) </span>
+<span id="cb62-3"><a href="#cb62-3" aria-hidden="true" tabindex="-1"></a>pred_nn <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(pred_nn[,<span class="dv">2</span>] <span class="sc">&gt;</span> <span class="fl">0.3</span>, <span class="st">"1"</span>, <span class="st">"0"</span>)</span>
+<span id="cb62-4"><a href="#cb62-4" aria-hidden="true" tabindex="-1"></a>conf_mtrx_nn <span class="ot">&lt;-</span> <span class="fu">confusionMatrix</span>(<span class="at">data =</span> <span class="fu">as.factor</span>(pred_nn) <span class="sc">|&gt;</span> </span>
+<span id="cb62-5"><a href="#cb62-5" aria-hidden="true" tabindex="-1"></a>                  <span class="fu">relevel</span>(<span class="at">ref =</span> <span class="st">"1"</span>), </span>
+<span id="cb62-6"><a href="#cb62-6" aria-hidden="true" tabindex="-1"></a>                <span class="at">reference =</span> <span class="fu">as.factor</span>(test_norm<span class="sc">$</span>disability_status) <span class="sc">|&gt;</span></span>
+<span id="cb62-7"><a href="#cb62-7" aria-hidden="true" tabindex="-1"></a>                  <span class="fu">relevel</span>(<span class="at">ref =</span> <span class="st">"1"</span>))</span>
+<span id="cb62-8"><a href="#cb62-8" aria-hidden="true" tabindex="-1"></a>conf_mtrx_nn</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Confusion Matrix and Statistics
 
           Reference
 Prediction    1    0
-         1   93  143
-         0  734 6287
-                                          
-               Accuracy : 0.8792          
-                 95% CI : (0.8714, 0.8866)
-    No Information Rate : 0.886           
-    P-Value [Acc &gt; NIR] : 0.9681          
-                                          
-                  Kappa : 0.131           
-                                          
- Mcnemar's Test P-Value : &lt;2e-16          
-                                          
-            Sensitivity : 0.11245         
-            Specificity : 0.97776         
-         Pos Pred Value : 0.39407         
-         Neg Pred Value : 0.89546         
-             Prevalence : 0.11396         
-         Detection Rate : 0.01282         
-   Detection Prevalence : 0.03252         
-      Balanced Accuracy : 0.54511         
-                                          
-       'Positive' Class : 1               
-                                          </code></pre>
+         1  100  205
+         0  709 6219
+                                             
+               Accuracy : 0.8736             
+                 95% CI : (0.8658, 0.8812)   
+    No Information Rate : 0.8882             
+    P-Value [Acc &gt; NIR] : 0.9999             
+                                             
+                  Kappa : 0.126              
+                                             
+ Mcnemar's Test P-Value : &lt;0.0000000000000002
+                                             
+            Sensitivity : 0.12361            
+            Specificity : 0.96809            
+         Pos Pred Value : 0.32787            
+         Neg Pred Value : 0.89766            
+             Prevalence : 0.11185            
+         Detection Rate : 0.01383            
+   Detection Prevalence : 0.04217            
+      Balanced Accuracy : 0.54585            
+                                             
+       'Positive' Class : 1                  
+                                             </code></pre>
 </div>
 </div>
-</section>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a>accuracy <span class="ot">&lt;-</span> <span class="fu">c</span>(conf_mtrx_knn<span class="sc">$</span>overall[<span class="dv">1</span>],</span>
+<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a>              conf_mtrx_nb<span class="sc">$</span>overall[<span class="dv">1</span>],</span>
+<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a>              conf_mtrx_logit<span class="sc">$</span>overall[<span class="dv">1</span>],</span>
+<span id="cb64-4"><a href="#cb64-4" aria-hidden="true" tabindex="-1"></a>              conf_mtrx_svm<span class="sc">$</span>overall[<span class="dv">1</span>],</span>
+<span id="cb64-5"><a href="#cb64-5" aria-hidden="true" tabindex="-1"></a>              conf_mtrx_rf<span class="sc">$</span>overall[<span class="dv">1</span>],</span>
+<span id="cb64-6"><a href="#cb64-6" aria-hidden="true" tabindex="-1"></a>              conf_mtrx_nn<span class="sc">$</span>overall[<span class="dv">1</span>])</span>
+<span id="cb64-7"><a href="#cb64-7" aria-hidden="true" tabindex="-1"></a>name <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"KNN"</span>, <span class="st">"Naive Bayes"</span>, <span class="st">"Logistic Regression"</span>, <span class="st">"SVM"</span>, <span class="st">"Random Forest"</span>, <span class="st">"Neural Network"</span>)</span>
+<span id="cb64-8"><a href="#cb64-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-9"><a href="#cb64-9" aria-hidden="true" tabindex="-1"></a>mdl_accuracy <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(name, accuracy) </span>
+<span id="cb64-10"><a href="#cb64-10" aria-hidden="true" tabindex="-1"></a>mdl_accuracy <span class="ot">&lt;-</span> mdl_accuracy<span class="sc">|&gt;</span> </span>
+<span id="cb64-11"><a href="#cb64-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(accuracy)</span>
+<span id="cb64-12"><a href="#cb64-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-13"><a href="#cb64-13" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(mdl_accuracy, </span>
+<span id="cb64-14"><a href="#cb64-14" aria-hidden="true" tabindex="-1"></a>        <span class="at">mapping =</span> <span class="fu">aes</span>(<span class="at">x =</span> accuracy, <span class="at">y =</span> <span class="fu">reorder</span>(name, accuracy))) <span class="sc">+</span></span>
+<span id="cb64-15"><a href="#cb64-15" aria-hidden="true" tabindex="-1"></a>      <span class="fu">geom_col</span>() <span class="sc">+</span> </span>
+<span id="cb64-16"><a href="#cb64-16" aria-hidden="true" tabindex="-1"></a>      <span class="fu">coord_cartesian</span>(<span class="at">xlim =</span> <span class="fu">c</span>(<span class="fl">0.85</span>, .<span class="dv">9</span>)) <span class="sc">+</span></span>
+<span id="cb64-17"><a href="#cb64-17" aria-hidden="true" tabindex="-1"></a>      <span class="fu">labs</span>(</span>
+<span id="cb64-18"><a href="#cb64-18" aria-hidden="true" tabindex="-1"></a>        <span class="at">title =</span> <span class="st">"Comparing accuracy of different models"</span>,</span>
+<span id="cb64-19"><a href="#cb64-19" aria-hidden="true" tabindex="-1"></a>        <span class="at">x =</span> <span class="st">"Accuracy"</span>,</span>
+<span id="cb64-20"><a href="#cb64-20" aria-hidden="true" tabindex="-1"></a>        <span class="at">y =</span> <span class="st">"Model"</span></span>
+<span id="cb64-21"><a href="#cb64-21" aria-hidden="true" tabindex="-1"></a>      ) <span class="sc">+</span> </span>
+<span id="cb64-22"><a href="#cb64-22" aria-hidden="true" tabindex="-1"></a>      <span class="fu">theme_tufte</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="index_files/figure-html/unnamed-chunk-31-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
 </section>
 <section id="conclusion" class="level1">
 <h1>Conclusion</h1>
