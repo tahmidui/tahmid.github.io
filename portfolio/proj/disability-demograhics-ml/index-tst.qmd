@@ -41,7 +41,6 @@ Machine learning models can be powerful tools for identifying populations suscep
 library(dplyr) # Data manipulation
 library(ggplot2) # Data viz
 library(ggthemes) # Data viz
-library(missForest) # Handling missing data
 
 # Machine learning packages
 library(caret) # Confusion matrix
@@ -97,7 +96,7 @@ nhis_2025 <- nhis_2025 |>
                 education %in% c(97, 98, 99) ~ NA_real_,
                 .default = education),
         age = case_when(
-                age %in% c(97, 98, 99) ~ NA_real_, 
+                age %in% c(7, 8, 9) ~ NA_real_, 
                 .default = age),
         life_satisfaction = case_when(
                 life_satisfaction %in% c(7, 8, 9) ~ NA_real_, 
@@ -189,12 +188,6 @@ nhis_2025$education <- nhis_2025$education |>
     factor()
 unique(nhis_2025$education) # There will be a total of 3 levels
 ```
-
-```{r}
-nhis_2025$life_satisfaction <- nhis_2025$life_satisfaction |> scale()
-nhis_2025$quality_of_life <- nhis_2025$quality_of_life |> scale()
-```
-
 
 _We are good to go._
 
@@ -390,7 +383,7 @@ conf_mtrx_nb <- confusionMatrix(data = as.factor(pred_nb) |>
 conf_mtrx_nb
 ```
 
-## Logistic Regression {#sec-logit}
+## Logistic Regression {@sec-logit}
 
 Logistic regression is a natural choice over linear regression because the outcome variable is categorical.
 
@@ -614,30 +607,14 @@ ggplot(mdl_tp, mapping = aes(
 
 **KNN's overall accuracy is the highest, but its ability to predict the true positive seems to be the lowest. I think random forest is the best model because it ranks second in accuracy and has the most true positives.**
 
-
-
-# Predicting disability from a different dataset using a trained model
-
-Our model is trained, and its performance has been evaluated.
-
-Can we use it somewhere else?
-
-The World Values Survey (WVS) can be suitable data. It has similar demographic variables. But no question on disability status. Nevertheless, WVS has many useful variables that are not present in NHIS. Thus, if we can identify respondents likely to be disabled, we can find some interesting insights. For example, NHIS has questions on life satisfaction and quality of life. On the other hand, WVS has questions on happiness and life satisfaction. Therefore, if we apply our best machine learning model trained on NHIS data (which is random forest) to WVS, we might gain insights into the happiness of disabled individuals!
-
-- But first of all we need to prepare the data. Remember, we have "similar" variables, not the "same".
-
-- First, I read the CSV file 
-- Then I filter out only the United States. Since the model is trained on U.S. data, I am skeptical regarding its accuracy on a global scale.
-- I rename the variables and signify missing values with `NA`.
-
 ```{r}
 wvs7 <- read.csv("WVS_Cross-National_Wave_7_csv_v6_0.csv")
 wvs7 <- wvs7 |> 
     select(B_COUNTRY, Q279, Q260, Q275, Q262, H_URBRURAL, Q49, Q46,) |> 
-    filter(B_COUNTRY == 840) |> # 840 is the code for the U.S.
+    filter(B_COUNTRY == 840) |> 
     mutate(sex = Q260, education = Q275, age = Q262, urban_rural = H_URBRURAL, happiness = Q46, life_satisfaction = Q49) |> 
-  select(-B_COUNTRY, -Q279, -Q275, -Q260, -Q262, -H_URBRURAL, -Q46, -Q49) |> # We do not need them any more
-  mutate( # In WVS-7, missing values are signified by negative numbers
+  select(-B_COUNTRY, -Q279, -Q275, -Q260, -Q262, -H_URBRURAL, -Q46, -Q49) |> 
+  mutate(
     sex = ifelse(sex < 0, NA_real_, sex),
     age = ifelse(age < 0, NA_real_, age),
     urban_rural = ifelse(urban_rural < 0, NA_real_, urban_rural),
@@ -645,118 +622,112 @@ wvs7 <- wvs7 |>
     happiness = ifelse(happiness < 0, NA_real_, happiness),
     life_satisfaction = ifelse(life_satisfaction < 0, NA_real_, life_satisfaction)
   )
-
-# # Converted categorical variables to factors
-# 
-wvs7$sex <- factor(wvs7$sex)
-wvs7$education <- factor(wvs7$education)
-wvs7$urban_rural <- factor(wvs7$urban_rural)
-
-wvs7$happiness <- scale(wvs7$happiness)
-wvs7$life_satisfaction <- scale(wvs7$life_satisfaction)
-
-head(wvs7)
-```
-_Looks good._
-
-- Are there missing values?
-
-```{r}
 total_row <- nrow(wvs7)
 total_row # Display total number of rows
 missing <- is.na(wvs7) |> sum() # Total missing rows
 missing # Display the number of missing rows
 round(missing / total_row * 100, 2) # Percentage of missing rows 
-```
-_2.12% missing. The percentage should be taken into account seriously. Instead of listwise deletion, I used a machine learning model (random forest) to predict missing values._
 
-```{r}
-wvs7 <- missForest(wvs7)$ximp
+wvs7 <- na.omit(wvs7)
 is.na(wvs7) |> sum()
-```
-_All 55 missing rows have been addressed._
 
-In NHIS, people over 85 years were recorded as 85 years. I do the same for WVS. Other predictors are also recoded to match the NHIS data.
-
-```{r}
 wvs7$age = ifelse(wvs7$age >= 85, 85, wvs7$age)
 
 wvs7$sex <- wvs7$sex |>
-    recode_values("2" ~ 0, "1" ~ 1) |> # 1 = Male, 0 = Female
+    recode_values(2 ~ 0, 1 ~ 1) |> # 1 = Male, 0 = Female
     factor()
-
+unique(wvs7$sex)
 wvs7$urban_rural <- wvs7$urban_rural |>
-    recode_values("2" ~ 0, "1" ~ 1) |>
-    # 1 = Urban, 0 = Rural
+    recode_values(2 ~ 0, 1 ~ 1) |>
+    # 1 = Metro, 0 = Non-metro
     factor()
+unique(wvs7$urban_rural)
 
 wvs7$education <- wvs7$education |>
-    recode_values(c("0", "2", "3") ~ 0, c("4", "5", "6") ~ 1, c("7", "8") ~ 2) |>
+    recode_values(c(0, 1, 2, 3) ~ 0, c(4, 5, 6) ~ 1, c(7, 8) ~ 2) |>
     factor()
-
+unique(wvs7$education)
 ```
 
-Now I am going to employ the previously trained model with predict disability status in the WVS.
 ```{r}
-
-pred_disability_status <- predict(mdl_rf, wvs7[, 1:4])
-wvs7 <- cbind(wvs7, pred_disability_status)
-head(wvs7)
+dt <- wvs7 |> select(-life_satisfaction, -happiness)
+dt_norm <- dt 
+dt_norm$sex <- as.numeric(dt_norm$sex)
+dt_norm$education <- as.numeric(dt_norm$education)
+dt_norm$age <- as.numeric(dt_norm$age)
+dt_norm$urban_rural <- as.numeric(dt_norm$urban_rural)
+dt_norm <- scale(dt_norm)
 ```
-_Prediction is done._
 
-Now I will generate a comparative line graph of life satisfaction for both disabled and non-disabled population for both NHIS and WVS. This will allow us to 
+```{r}
+pred_disability_status <- predict(mdl_rf, dt)
+dt <- cbind(dt, pred_disability_status)
 
+```
 
-- First, let us get rid of outliers.
+```{r}
+wvs7 <- cbind(wvs7, pred_disability_status)
+```
+
 
 ```{r}
 boxplot(wvs7$life_satisfaction)
 ```
 
-_The box plot shows in terms of life satisfaciton outliers can be an issue. Let us just remove them._
-
 ```{r}
 outliers <- boxplot.stats(wvs7$life_satisfaction)$out
 wvs7_clean <- wvs7 |> filter(!life_satisfaction %in% outliers)
+
 ```
 
 
 ```{r}
 
-wvs7_age_vs_ls <- wvs7_clean |> 
-  filter(age >= 18) |> 
+wvs7_summary <- wvs7_clean |> 
+  filter(age >= 18 & age < 65) |> 
   select(pred_disability_status, age, life_satisfaction) |> 
   group_by(pred_disability_status, age) |> 
-  summarize(
-    mean_life_satisfaction = mean(life_satisfaction), 
-    .groups = "drop_last") # A pop up message has been silenced
-```
-
-Let us see the graph!
-
-```{r}
-ggplot(data = wvs7_age_vs_ls, mapping = aes(x = age, y = mean_life_satisfaction, color = factor(pred_disability_status))) + geom_line()
+  summarize(avg_life_satisfaction = mean(life_satisfaction))
 ```
 
 ```{r}
-boxplot(nhis_2025$life_satisfaction)
+ggplot(data = wvs7_summary, mapping = aes(x = age, y = avg_life_satisfaction, color = factor(pred_disability_status))) + geom_line()
 ```
 
+```{r}
+wvs7_summary <- wvs7 |> 
+  filter(age >= 35 & age < 65) |> 
+  select(pred_disability_status, age, life_satisfaction) |> 
+  group_by(pred_disability_status, age) |> 
+  summarize(avg_life_satisfaction = mean(life_satisfaction))
+
+ggplot(data = wvs7_summary, mapping = aes(x = age, y = avg_life_satisfaction, color = factor(pred_disability_status))) + geom_line()
+```
 
 ```{r}
+nhis_2025$life_satisfaction <- nhis_2025$life_satisfaction |> scale()
 outliers <- boxplot.stats(nhis_2025$life_satisfaction)$out
 nhis2025_clean <- nhis_2025 |> filter(!life_satisfaction %in% outliers)
+
 ```
 
 ```{r}
-nhis2025_age_vs_ls <- nhis2025_clean |> 
-  filter(age >= 18) |> 
+nhis_2025$life_satisfaction <- nhis_2025$life_satisfaction |> scale()
+nhis_2025_summary <- nhis2025_clean |> 
+  filter(age >= 18 & age <= 65) |> 
   select(disability_status, age, life_satisfaction) |> 
   group_by(disability_status, age) |> 
-  summarize(mean_life_satisfaction = mean(life_satisfaction), .groups = "drop_last")
+  summarize(avg_life_satisfaction = mean(life_satisfaction))
+```
+```{r}
 
-ggplot(data = nhis2025_age_vs_ls, mapping = aes(x = age, y = mean_life_satisfaction, color = factor(disability_status))) + geom_line()
+nhis_2025_summary <- nhis_2025 |> 
+  filter(age >= 35 & age <= 65) |> 
+  select(disability_status, age, life_satisfaction) |> 
+  group_by(disability_status, age) |> 
+  summarize(avg_life_satisfaction = mean(life_satisfaction))
+
+ggplot(data = nhis_2025_summary, mapping = aes(x = age, y = avg_life_satisfaction, color = factor(disability_status))) + geom_line()
 ```
 
 ```{r}
@@ -791,15 +762,6 @@ wvs7_summary <- wvs7 |>
 ggplot(data = wvs7_summary, mapping = aes(x = age, y = avg_happiness, color = factor(pred_disability_status))) + geom_line()
 ```
 
-```{r}
-wvs7_summary <- wvs7 |> 
-  filter(age >= 35 & age < 65) |> 
-  select(pred_disability_status, age, life_satisfaction) |> 
-  group_by(pred_disability_status, age) |> 
-  summarize(avg_life_satisfaction = mean(life_satisfaction))
-
-ggplot(data = wvs7_summary, mapping = aes(x = age, y = avg_life_satisfaction, color = factor(pred_disability_status))) + geom_line()
-```
 
 # Conclusion
 
@@ -811,4 +773,3 @@ ggplot(data = wvs7_summary, mapping = aes(x = age, y = avg_life_satisfaction, co
 2.  The sample is large.
 
 ### This implies the model accuracy is highly dependent on *quality of data (representativeness and size)*. Therefore, an analyst should focus on using suitable data alongside finding a *good* fit model.
-

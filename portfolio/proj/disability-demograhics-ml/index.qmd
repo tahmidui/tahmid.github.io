@@ -85,7 +85,12 @@ nhis_2025 <- nhis_2025 |>
         age = AGEP_A,
         life_satisfaction = LSATIS4_A,
         quality_of_life = WPHQOL_A
-    ) |>
+    ) 
+```
+
+
+```{r}
+nhis_2025 <- nhis_2025 |>
     mutate(
         disability_status = case_when(
                 disability_status == 9 ~ NA_real_, 
@@ -106,9 +111,17 @@ nhis_2025 <- nhis_2025 |>
                 quality_of_life %in% c(7, 8, 9) ~ NA_real_, 
                 .default = quality_of_life)
     )
-head(nhis_2025)
 ```
 
+```{r}
+nhis_2025$disability_status <- factor(nhis_2025$disability_status)
+nhis_2025$sex <- factor(nhis_2025$sex)
+nhis_2025$education <- factor(nhis_2025$education)
+nhis_2025$age <- factor(nhis_2025$age)
+nhis_2025$urban_rural <- factor(nhis_2025$urban_rural)
+
+glimpse(nhis_2025)
+```
 _This looks much cleaner._
 *Note:* I kept life satisfaction and quality of life. They will be used later. 
 
@@ -131,7 +144,8 @@ round(missing / total_row * 100, 2) # Percentage of missing rows
 2. I make sure there are no rows left with missing data.
 
 ```{r}
-nhis_2025 <- na.omit(nhis_2025)
+nhis_2025 <- missForest(nhis_2025)$ximp
+nhis_2025$age <- as.numeric(nhis_2025$age)
 is.na(nhis_2025) |> sum()
 ```
 _That looks good -- No missing data._
@@ -150,7 +164,7 @@ In this phase, I recode variables to make them simpler and more intuitive.
 
 ```{r}
 nhis_2025$disability_status <- nhis_2025$disability_status |>
-    recode_values(1 ~ 1, 2 ~ 0) |> # 1 = Disabled, 2 = Non-disabled
+    recode_values("1" ~ "1", "2" ~ "0") |> # 1 = Disabled, 2 = Non-disabled
     factor()
 # Let us check whether we are good to go
 unique(nhis_2025$disability_status)
@@ -163,7 +177,7 @@ unique(nhis_2025$disability_status)
 
 ```{r}
 nhis_2025$sex <- nhis_2025$sex |>
-    recode_values(2 ~ 0, 1 ~ 1) |> # 1 = Male, 0 = Female
+    recode_values("2" ~ "0", "1" ~ "1") |> # 1 = Male, 0 = Female
     factor()
 
 # Let us check the transformation
@@ -177,7 +191,7 @@ unique(nhis_2025$sex)
 
 ```{r}
 nhis_2025$urban_rural <- nhis_2025$urban_rural |>
-    recode_values(1 ~ 1, 2 ~ 1, 3 ~ 1, 4 ~ 0) |>
+    recode_values("1" ~ "1", "2" ~ "1", "3" ~ "1", "4" ~ "0") |>
     # 1 = Metro, 0 = Non-metro
     factor()
 
@@ -185,7 +199,7 @@ unique(nhis_2025$urban_rural) # Looks good?
 ```
 ```{r}
 nhis_2025$education <- nhis_2025$education |>
-    recode_values(c(1, 2, 3, 4) ~ 0, c(5, 6, 7, 8) ~ 1, c(9, 10) ~ 2)|>
+    recode_values(c("1", "2", "3", "4") ~ "0", c("5", "6", "7", "8") ~ "1", c("9", "10") ~ "2")|>
     factor()
 unique(nhis_2025$education) # There will be a total of 3 levels
 ```
@@ -193,6 +207,8 @@ unique(nhis_2025$education) # There will be a total of 3 levels
 ```{r}
 nhis_2025$life_satisfaction <- nhis_2025$life_satisfaction |> scale()
 nhis_2025$quality_of_life <- nhis_2025$quality_of_life |> scale()
+
+head(nhis_2025)
 ```
 
 
@@ -537,7 +553,7 @@ mdl_nn <- neuralnet(disability_status ~ .,
                 data = train_norm, 
                 # Since the outcome variable is categorical
                 linear.output = FALSE, 
-                hidden = 2)
+                hidden = 3)
 ```
 
 This is what our neural network looks like:
@@ -612,7 +628,7 @@ ggplot(mdl_tp, mapping = aes(
       theme_tufte()
 ```
 
-**KNN's overall accuracy is the highest, but its ability to predict the true positive seems to be the lowest. I think random forest is the best model because it ranks second in accuracy and has the most true positives.**
+**KNN's overall accuracy is the highest, but its ability to predict the true positive seems to be the lowest. I think naive bayes and random forest are the best model because it ranks second in accuracy and has the most true positives.**
 
 
 
@@ -698,11 +714,20 @@ wvs7$education <- wvs7$education |>
 
 Now I am going to employ the previously trained model with predict disability status in the WVS.
 ```{r}
-
-pred_disability_status <- predict(mdl_rf, wvs7[, 1:4])
-wvs7 <- cbind(wvs7, pred_disability_status)
-head(wvs7)
+pred_disability_status_rf <- predict(mdl_rf, wvs7[, 1:4])
+pred_disability_status_nb <- predict(mdl_nb, wvs7[, 1:4])
 ```
+
+```{r}
+wvs7 <- cbind(wvs7, pred_disability_status_rf, pred_disability_status_nb)
+```
+
+```{r}
+wvs7 <- wvs7 |> 
+  mutate(pred_disability_status = ifelse(pred_disability_status_rf == "1" & pred_disability_status_nb == "1", "1", "0")) |> 
+  select(-pred_disability_status_rf, -pred_disability_status_nb)
+```
+
 _Prediction is done._
 
 Now I will generate a comparative line graph of life satisfaction for both disabled and non-disabled population for both NHIS and WVS. This will allow us to 
@@ -725,7 +750,7 @@ wvs7_clean <- wvs7 |> filter(!life_satisfaction %in% outliers)
 ```{r}
 
 wvs7_age_vs_ls <- wvs7_clean |> 
-  filter(age >= 18) |> 
+  filter(age >= 18 & age <= 65) |> 
   select(pred_disability_status, age, life_satisfaction) |> 
   group_by(pred_disability_status, age) |> 
   summarize(
@@ -751,54 +776,12 @@ nhis2025_clean <- nhis_2025 |> filter(!life_satisfaction %in% outliers)
 
 ```{r}
 nhis2025_age_vs_ls <- nhis2025_clean |> 
-  filter(age >= 18) |> 
+  filter(age >= 18 & age <= 65) |> 
   select(disability_status, age, life_satisfaction) |> 
   group_by(disability_status, age) |> 
   summarize(mean_life_satisfaction = mean(life_satisfaction), .groups = "drop_last")
 
 ggplot(data = nhis2025_age_vs_ls, mapping = aes(x = age, y = mean_life_satisfaction, color = factor(disability_status))) + geom_line()
-```
-
-```{r}
-ggplot(data = nhis_2025_summary, mapping = aes(x = age, y = avg_life_satisfaction, color = factor(disability_status))) + geom_line()
-```
-
-```{r}
-wvs7$life_satisfaction <- wvs7$life_satisfaction |> scale()
-
-wvs7_summary <- wvs7 |> 
-  filter(age >= 18 & age <= 65) |> 
-  select(pred_disability_status, age, life_satisfaction) |> 
-  group_by(pred_disability_status, age) |> 
-  summarize(avg_happiness = mean(life_satisfaction))
-```
-
-
-```{r}
-ggplot(data = wvs7_summary, mapping = aes(x = age, y = avg_happiness, color = factor(pred_disability_status))) + geom_line()
-```
-
-
-```{r}
-wvs7$happiness <- wvs7$happiness |> scale()
-
-wvs7_summary <- wvs7 |> 
-  filter(age >= 18 & age <= 65) |> 
-  select(pred_disability_status, age, happiness) |> 
-  group_by(pred_disability_status, age) |> 
-  summarize(avg_happiness = mean(happiness))
-
-ggplot(data = wvs7_summary, mapping = aes(x = age, y = avg_happiness, color = factor(pred_disability_status))) + geom_line()
-```
-
-```{r}
-wvs7_summary <- wvs7 |> 
-  filter(age >= 35 & age < 65) |> 
-  select(pred_disability_status, age, life_satisfaction) |> 
-  group_by(pred_disability_status, age) |> 
-  summarize(avg_life_satisfaction = mean(life_satisfaction))
-
-ggplot(data = wvs7_summary, mapping = aes(x = age, y = avg_life_satisfaction, color = factor(pred_disability_status))) + geom_line()
 ```
 
 # Conclusion
