@@ -1,0 +1,814 @@
+---
+title: "Predicting Disability Using Demographics"
+author: "Tahmid Ul Islam"
+date: "2026-12-13"
+theme: flaty
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+# Objective
+
+_Whether recorded or not, disabled people are present in society. They should get support and equitable access to resources so that they can flourish in their own way. However, before all of that, we need to identify those people who have disabilities or are likely to be disabled, and machine learning can play a meaningful role in this regard._
+
+_In this project, I develop supervised machine learning models that use four demographic variables to predict whether a respondent is disabled or not. Then I compare the models and apply the best one to another dataset to predict disability status. With the predicted disability in the second dataset, I do some basic analysis and explore other possibilities._
+
+- This predictive analysis aims to classify survey respondents as disabled or non-disabled based on a few demographic variables (i.e., sex, education, age, whether they live in an urban or rural area).
+- That means the outcome variable will be `disability_status`.
+- And the predictors will be:
+
+1.  `sex`
+2.  `education`
+3.  `age`
+4.  `urban_rural` (whether a respondent is from an urban or a rural region) 
+
+- Since the outcome variable is binary (disabled or non-disabled), I rely on classification.
+
+### Significance
+Machine learning models can be powerful tools for identifying populations susceptible to disability and ensuring their equitable access to resources. Indeed, identifying vulnerable populations is the first step toward their empowerment.
+
+# Workflow
+
+## Loading Packages and Data
+
+- First, I load necessary packages.
+
+```{r message = FALSE}
+# Data Wrangling and Visualization
+library(dplyr) # Data manipulation
+library(ggplot2) # Data viz
+library(ggthemes) # Data viz
+library(missForest) # Handling missing data
+
+# Machine learning packages
+library(caret) # Confusion matrix
+library(randomForest) # Random Forest
+library(e1071) # SVM
+library(FNN) # KNN
+library(neuralnet) # Neural Network Modeling
+library(NeuralNetTools) # Neural Network Visualization
+```
+
+- Then I load the data for training and test. I am using the 2025 National Health Interview Survey (NHIS).
+
+### Data
+
+- NHIS is a national survey conducted by the Centers for Disease Control and Prevention's (CDC) National Center for Health Statistics (NCHS) that represents the health conditions of the U.S. population.
+- Along with health data, it also includes responses on demographic, geographical, and socioeconomic information. This is the largest national health survey in the United States and began collecting data in 1957.
+- The data is collected every year through face-to-face interviews with 27,000 respondents.
+- The sample includes only non-institutionalized civilians, which means military personnel and people in detention centers, mental hospitals, and nursing homes are not surveyed.
+
+```{r}
+nhis_2025 <- read.csv("adult25.csv")
+dim(nhis_2025)
+```
+_577 columns -- I only need handful of them._
+
+### Data Pre-Processing
+
+1.  I select all the variables I need for this analysis.
+2.  Since the variables are quite cryptic, I rename them so that they are easily identifiable.
+3.  Then I classify missing data with `NA`. The original survey used numbers.
+4.  I display the top few rows to see whether everything is properly done.
+
+```{r}
+nhis_2025 <- nhis_2025 |>
+    select(DISAB3_A, SEX_A, EDUCP_A, AGEP_A, URBRRL23, LSATIS4_A, WPHQOL_A) |>
+    rename(
+        disability_status = DISAB3_A,
+        sex = SEX_A,
+        education = EDUCP_A,
+        urban_rural = URBRRL23,
+        age = AGEP_A,
+        life_satisfaction = LSATIS4_A,
+        quality_of_life = WPHQOL_A
+    ) |>
+    mutate(
+        disability_status = case_when(
+                disability_status == 9 ~ NA_real_, 
+                .default = disability_status),
+        sex = case_when(
+                sex %in% c(7, 8, 9) ~ NA_real_,
+                .default = sex),
+        education = case_when(
+                education %in% c(97, 98, 99) ~ NA_real_,
+                .default = education),
+        age = case_when(
+                age %in% c(97, 98, 99) ~ NA_real_, 
+                .default = age),
+        life_satisfaction = case_when(
+                life_satisfaction %in% c(7, 8, 9) ~ NA_real_, 
+                .default = life_satisfaction),
+        quality_of_life = case_when(
+                quality_of_life %in% c(7, 8, 9) ~ NA_real_, 
+                .default = quality_of_life)
+    )
+head(nhis_2025)
+```
+
+_This looks much cleaner._
+*Note:* I kept life satisfaction and quality of life. They will be used later. 
+
+### Missing Data
+
+Next, I need to address missing data. 
+
+First, I check whether there are any missing values at all.
+
+```{r}
+total_row <- nrow(nhis_2025)
+total_row # Display total number of rows
+missing <- is.na(nhis_2025) |> sum() # Total missing rows
+missing # Display the number of missing rows
+round(missing / total_row * 100, 2) # Percentage of missing rows 
+```
+
+1. Less than 1% of the data is missing. That means I can safely use listwise deletion. Let us delete all rows that have at least one `NA`.
+
+2. I make sure there are no rows left with missing data.
+
+```{r}
+nhis_2025 <- na.omit(nhis_2025)
+is.na(nhis_2025) |> sum()
+```
+_That looks good -- No missing data._
+
+### Recoding Variables
+
+In this phase, I recode variables to make them simpler and more intuitive. 
+
+1. The outcome variable `disability_status` was also recoded so that:
+
+- `1 = People without disability`
+
+- `0 = People with disability`
+
+2.  I transform this variable to a factor because it is a categorical variable and I am going to develop classification models.
+
+```{r}
+nhis_2025$disability_status <- nhis_2025$disability_status |>
+    recode_values(1 ~ 1, 2 ~ 0) |> # 1 = Disabled, 2 = Non-disabled
+    factor()
+# Let us check whether we are good to go
+unique(nhis_2025$disability_status)
+```
+
+3.  I simplified `sex`:
+
+- `1: Male`
+- `2: Female`
+
+```{r}
+nhis_2025$sex <- nhis_2025$sex |>
+    recode_values(2 ~ 0, 1 ~ 1) |> # 1 = Male, 0 = Female
+    factor()
+
+# Let us check the transformation
+unique(nhis_2025$sex)
+```
+
+5.  I also simplify `urban_rural`:
+
+- `1: The person lives in a metropolitan area`
+- `2: The person is outside of a metropolitan area`
+
+```{r}
+nhis_2025$urban_rural <- nhis_2025$urban_rural |>
+    recode_values(1 ~ 1, 2 ~ 1, 3 ~ 1, 4 ~ 0) |>
+    # 1 = Metro, 0 = Non-metro
+    factor()
+
+unique(nhis_2025$urban_rural) # Looks good?
+```
+```{r}
+nhis_2025$education <- nhis_2025$education |>
+    recode_values(c(1, 2, 3, 4) ~ 0, c(5, 6, 7, 8) ~ 1, c(9, 10) ~ 2)|>
+    factor()
+unique(nhis_2025$education) # There will be a total of 3 levels
+```
+
+```{r}
+nhis_2025$life_satisfaction <- nhis_2025$life_satisfaction |> scale()
+nhis_2025$quality_of_life <- nhis_2025$quality_of_life |> scale()
+```
+
+
+_We are good to go._
+
+## Data Partitioning
+
+- Now I will partition it into train and test sets.
+- 70% of the data will be in the training set.
+- The rest (30%) will be in the test set.
+
+```{r}
+set.seed(123) # Setting random seed
+dt <- nhis_2025 |> select(-life_satisfaction, -quality_of_life)
+# This is because I want to make this code replicable
+dt$id <- 1:nrow(dt) # Adding a new column named ID
+# For the first row - ID is 1, for the second row - ID is 2 and so on
+# This will act as the primary key in the joining operation later
+train <- slice_sample(dt, prop = 0.7) # This is also dplyr. I selected a 70% sample.
+test <- anti_join(dt, train, by = "id") # I sliced the rest (30%)
+
+# We do not need the id column anymore. So I drop it.
+dt <- select(dt, -id)
+train <- select(train, -id)
+test <- select(test, -id)
+nrow(train)
+nrow(test)
+```
+_The models will use 16,874 observations training and 7,233 rows will be used to validate all those models._
+
+> [!WARNING] Wait a minute!
+Disabled people are minorities. That means their number will be significantly lower than that of non-disabled individuals, right?
+
+```{r}
+total_disabled <- nhis_2025 |> 
+  filter(disability_status == 1) |> 
+  nrow()
+
+total_resp <- nrow(nhis_2025)
+
+round(total_disabled / total_resp * 100, 2)
+```
+_Only 11.21%! That is pretty low. Let us oversample disabled individuals. Their representation is important. Our job is to classify them better._
+
+## Oversampling Training Data
+1. I make two subsets based on `disability_status`: `non_disabled` and `disabled`
+2. I want to make a 1:1 ratio between disabled and non-disabled. Therefore, I need to add some rows.
+3. The number of rows to add = number of non_disabled respondents - number of disabled respondents
+
+```{r}
+non_disabled <- train |> filter(disability_status == 0)
+disabled <- train |> filter(disability_status == 1)
+additional_row <- nrow(non_disabled) - nrow(disabled)
+```
+
+I sample indices from the disabled subset to create additional rows. I sample with replacement since I may use the same row multiple times.
+
+```{r}
+# Setting seed to make this code reproducible
+set.seed(123)
+
+indx <- sample(
+  x = 1:nrow(disabled),
+  size = additional_row,
+  replace = TRUE
+)
+```
+
+Let us extract the rows and stack all together.
+```{r}
+disabled_extra <- disabled[indx, ]
+train <- bind_rows(non_disabled, disabled, disabled_extra)
+nrow(filter(train, disability_status == 0)) * 100 / nrow(train)
+nrow(filter(train, disability_status == 1)) * 100 / nrow(train)
+```
+_50/50!_
+_Looks good, huh?_
+
+# Developing Models
+
+## KNN
+I start with one of the most common and simplest classification models: K-Nearest Neighbor.
+
+1. KNN cannot be developed using categorical predictors. Therefore, I transform them to numeric and normalize them.
+
+```{r}
+# To keep our original training and test data untouched
+# I make copies.
+
+train_norm <- train
+test_norm <- test
+
+# Convert predictors to numeric
+# sex
+train_norm$sex <- as.numeric(train_norm$sex)
+test_norm$sex <- as.numeric(test_norm$sex)
+# urban_rural
+train_norm$urban_rural <- as.numeric(train_norm$urban_rural)
+test_norm$urban_rural <- as.numeric(test_norm$urban_rural)
+
+# education
+train_norm$education <- as.numeric(train_norm$education)
+test_norm$education <- as.numeric(test_norm$education)
+
+# Normalization
+norm_values <- preProcess(
+  train_norm[, 2:5], 
+  method = c("center", "scale"))
+train_norm[, 2:5] <- predict(norm_values, train_norm[, 2:5])
+test_norm[, 2:5] <- predict(norm_values, test_norm[, 2:5])
+
+# Are we good to go?
+head(train_norm)
+head(test_norm)
+```
+
+_Looks Good! We have correctly normalized data._
+
+2. Next we decide how many neighbors we should consider. To do that, we will choose the optimal `k`. 
+- I classify disability with various values of `k` (from 1 to 30).
+- I test and store their prediction accuracy.
+- Only the `k` value that produces the most accurate prediction is considered the optimal `k`. 
+
+```{r}
+# Initialize a data frame with two columns: k and accuracy
+k_accuracy <- data.frame(
+  k = seq(1, 30, 1), # k = 1, 2, 3 ... 30
+  accuracy = rep(0, 30) # Total 30 zeros
+)
+
+# A loop is a smart way to iterate operations.
+for (i in 1:30) {
+    knn_pred <- knn(
+        train_norm[, 2:5],
+        test_norm[, 2:5],
+        cl <- train_norm[, 1],
+        k <-  i
+    )
+    k_accuracy[i, 2] <- confusionMatrix(
+      data = knn_pred,
+      reference = test$disability_status,
+      positive = "1"
+      )$overall[1]
+}
+
+# Print accuracy table
+round(k_accuracy, 4)
+
+# opt_k  
+opt_k <- which.max(k_accuracy$accuracy)
+opt_k
+```
+
+
+3. We have the optimal `k`. Now let us predict the values and print the confusion matrix.
+```{r}
+# Predict using optimal k
+pred_knn <- knn(
+    train = train_norm[, 2:5], 
+    test = test_norm[, 2:5],
+    cl = train_norm[, 1], 
+    k = opt_k
+)
+
+# Confusion matrix
+conf_mtrx_knn <- confusionMatrix(
+  data = pred_knn, 
+  reference = as.factor(test_norm$disability_status),
+  positive = "1")
+conf_mtrx_knn
+```
+
+## Naive Bayes
+In the world of classification, Naive Bayes is a well-known method. 
+
+1. I run a Naive Bayes model.
+
+```{r}
+mdl_nb <- naiveBayes(disability_status ~ ., data = train)
+```
+
+2. I predict classes using the model we have.
+```{r}
+# Predict classes
+pred_nb <- predict(mdl_nb, newdata = test)
+```
+
+3. Print the confusion matrix.
+```{r}
+# Confusion matrix
+conf_mtrx_nb <- confusionMatrix(data = as.factor(pred_nb) |>
+                                  relevel(ref = "1"), 
+                reference = as.factor(test$disability_status) |>
+                  relevel(ref = "1"))
+conf_mtrx_nb
+```
+
+## Logistic Regression {#sec-logit}
+
+Logistic regression is a natural choice over linear regression because the outcome variable is categorical.
+
+1.  I build the model.
+2.  I print the summary.
+
+```{r}
+mdl_logit <- glm(formula = disability_status ~ ., data = train, family = "binomial") 
+# Hence this is a "logistic"
+
+summary(mdl_logit)
+```
+
+3.  Next I predict probability using `predict()` and store it to `pred_logit`.
+```{r}
+pred_logit <- predict(
+  mdl_logit, 
+  type = "response", 
+  newdata = test)
+```
+
+4. I do classification based on probability. My threshold is 0.3. If the probability is less than that, I classify it as 0 (no disability); otherwise, the respondent is disabled. Initially, I set the threshold to 0.5. However, it produced no disability (1) at all. Since disabled people are underrepresented, I moved the bar so that it is more sensitive towards the disabled individuals.
+
+```{r}
+pred_logit <- ifelse(pred_logit >= 0.3, "1", "0")
+```
+
+5. Finally, I print the confusion matrix. This will help us to assess model accuracy.
+
+```{r}
+conf_mtrx_logit <- confusionMatrix(
+    data =  as.factor(pred_logit) |> relevel(ref = "1"),
+    reference = as.factor(test$disability_status) |> relevel(ref = "1"),
+    positive = "1"
+)
+conf_mtrx_logit
+
+```
+
+## Logistic Regression {#sec-logit}
+
+Logistic regression is a natural choice over linear regression because the outcome variable is categorical.
+
+1.  I build the model.
+2.  I print the summary.
+
+```{r}
+mdl_logit <- glm(
+  formula = disability_status ~ ., 
+  data = train, 
+  family = "binomial") # Hence this is a "logistic"
+
+summary(mdl_logit)
+```
+
+3.  Next I predict probability using `predict()` and store it to `pred_logit`.
+```{r}
+pred_logit <- predict(
+  mdl_logit, 
+  type = "response", 
+  newdata = test)
+```
+
+4. I do classification based on probability. My threshold is 0.3. If the probability is less than that, I classify it as 0 (no disability); otherwise, the respondent is disabled. Initially, I set the threshold to 0.5. However, it produced no disability (1) at all. Since disabled people are underrepresented, I moved the bar so that it is more sensitive towards the disabled individuals.
+
+```{r}
+pred_logit <- ifelse(pred_logit >= 0.3, "1", "0")
+```
+
+5. Finally, I print the confusion matrix. This will help us to assess model accuracy.
+
+```{r}
+conf_mtrx_logit <- confusionMatrix(
+    data =  as.factor(pred_logit) |> relevel(ref = "1"),
+    reference = as.factor(test$disability_status) |> relevel(ref = "1"),
+    positive = "1"
+)
+conf_mtrx_logit
+```
+
+## Support Vector Machine
+
+My next model is the Support Vector Machine (SVM).
+
+1.  I train the model.
+
+```{r}
+mdl_svm <- svm(disability_status ~ ., data = train)
+```
+
+2.  I predict probabilities using the model (trained with the train subset) and test data.
+
+```{r}
+pred_svm <- predict(mdl_svm, test)
+```
+
+3.  Then I print the confusion matrix.
+
+```{r}
+conf_mtrx_svm <- confusionMatrix(
+    data = pred_svm |> relevel(ref = "1"),
+    reference = as.factor(test$disability_status) |> relevel(ref = "1"),
+    positive = "1"
+)
+conf_mtrx_svm
+```
+
+## Random Forest
+
+Random Forest is an improved version of a decision tree. Therefore, I did not include a decision tree in this analysis.
+
+1.  I first build the model.
+
+```{r}
+mdl_rf <- randomForest(
+  formula = disability_status ~ ., 
+  data = train)
+```
+
+2.  Then I predict using the test data.
+
+```{r}
+pred_rf <- predict(mdl_rf, newdata = test)
+```
+
+3.  I print the confusion matrix.
+
+```{r}
+conf_mtrx_rf <- confusionMatrix(
+    data = pred_rf |> relevel(ref = "1"),
+    reference = as.factor(test$disability_status) |> relevel(ref = "1"),
+    positive = "1"
+)
+conf_mtrx_rf
+```
+
+## Neural Network
+
+Lastly, we use the most advanced model: a neural network.
+- I build the model using normalized training data.
+- Since we have only 5 predictors, I decided to keep the number of layers at 2. This will also make it easier to visualize and use less computational power.
+```{r}
+mdl_nn <- neuralnet(disability_status ~ ., 
+                data = train_norm, 
+                # Since the outcome variable is categorical
+                linear.output = FALSE, 
+                hidden = 2)
+```
+
+This is what our neural network looks like:
+
+```{r}
+par(family = "mono")
+plotnet(mdl_nn, pad_x = 0.8, cex = 0.8, circle_col = "white", bord_col = "black") # I plotnet because plot() was not rendered in rmd.
+par(family = "serif")
+title(main = "Neural Network for Predicting Disability Status")
+```
+
+In the end, like all our previous models, I predict class for test data and print the confusion matrix.
+My threshold is 0.3 the reason is same as @sec-logit.
+
+```{r}
+# Probabilities are predicted
+pred_nn <- predict(mdl_nn, test_norm[, 2:5]) 
+pred_nn <- ifelse(pred_nn[,2] > 0.3, "1", "0")
+conf_mtrx_nn <- confusionMatrix(data = as.factor(pred_nn) |> 
+                  relevel(ref = "1"), 
+                reference = as.factor(test_norm$disability_status) |>
+                  relevel(ref = "1"),
+                positive = "1")
+conf_mtrx_nn
+```
+
+# Which one is the best?
+
+Selecting the best model is subjective, and it depends on the analysis goal. Since my goal is to identify the disabled population, I emphasize overall accuracy and the number of true positives.
+
+```{r}
+accuracy <- c(conf_mtrx_knn$overall[1],
+              conf_mtrx_nb$overall[1],
+              conf_mtrx_logit$overall[1],
+              conf_mtrx_svm$overall[1],
+              conf_mtrx_rf$overall[1],
+              conf_mtrx_nn$overall[1])
+name <- c("KNN", "Naive Bayes", "Logistic Regression", "SVM", "Random Forest", "Neural Network")
+
+mdl_accuracy <- data.frame(name, accuracy) 
+mdl_accuracy <- mdl_accuracy|> 
+  arrange(accuracy)
+
+ggplot(mdl_accuracy, mapping = aes(
+  x = accuracy, y = reorder(name, accuracy))) +
+      geom_col() + 
+      labs(
+        title = "Comparing accuracy of different models",
+        x = "Accuracy",
+        y = "Model"
+      ) + 
+      theme_tufte()
+
+n_tp <- c(conf_mtrx_knn$table[2,2],
+              conf_mtrx_nb$table[2,2],
+              conf_mtrx_logit$table[2,2],
+              conf_mtrx_svm$table[2,2],
+              conf_mtrx_rf$table[2,2],
+              conf_mtrx_nn$table[2,2])
+
+mdl_tp <- data.frame(name, n_tp) 
+mdl_tp <- mdl_tp |> arrange(n_tp)
+
+ggplot(mdl_tp, mapping = aes(
+  x = n_tp, y = reorder(name, n_tp))) +
+      geom_col() + 
+      labs(
+        title = "Comparing the number of true positives of different models",
+        x = "Total True Positives",
+        y = "Model"
+      ) + 
+      theme_tufte()
+```
+
+**KNN's overall accuracy is the highest, but its ability to predict the true positive seems to be the lowest. I think random forest is the best model because it ranks second in accuracy and has the most true positives.**
+
+
+
+# Predicting disability from a different dataset using a trained model
+
+Our model is trained, and its performance has been evaluated.
+
+Can we use it somewhere else?
+
+The World Values Survey (WVS) can be suitable data. It has similar demographic variables. But no question on disability status. Nevertheless, WVS has many useful variables that are not present in NHIS. Thus, if we can identify respondents likely to be disabled, we can find some interesting insights. For example, NHIS has questions on life satisfaction and quality of life. On the other hand, WVS has questions on happiness and life satisfaction. Therefore, if we apply our best machine learning model trained on NHIS data (which is random forest) to WVS, we might gain insights into the happiness of disabled individuals!
+
+- But first of all we need to prepare the data. Remember, we have "similar" variables, not the "same".
+
+- First, I read the CSV file 
+- Then I filter out only the United States. Since the model is trained on U.S. data, I am skeptical regarding its accuracy on a global scale.
+- I rename the variables and signify missing values with `NA`.
+
+```{r}
+wvs7 <- read.csv("WVS_Cross-National_Wave_7_csv_v6_0.csv")
+wvs7 <- wvs7 |> 
+    select(B_COUNTRY, Q279, Q260, Q275, Q262, H_URBRURAL, Q49, Q46,) |> 
+    filter(B_COUNTRY == 840) |> # 840 is the code for the U.S.
+    mutate(sex = Q260, education = Q275, age = Q262, urban_rural = H_URBRURAL, happiness = Q46, life_satisfaction = Q49) |> 
+  select(-B_COUNTRY, -Q279, -Q275, -Q260, -Q262, -H_URBRURAL, -Q46, -Q49) |> # We do not need them any more
+  mutate( # In WVS-7, missing values are signified by negative numbers
+    sex = ifelse(sex < 0, NA_real_, sex),
+    age = ifelse(age < 0, NA_real_, age),
+    urban_rural = ifelse(urban_rural < 0, NA_real_, urban_rural),
+    education = ifelse(education < 0, NA_real_, education),
+    happiness = ifelse(happiness < 0, NA_real_, happiness),
+    life_satisfaction = ifelse(life_satisfaction < 0, NA_real_, life_satisfaction)
+  )
+
+# # Converted categorical variables to factors
+# 
+wvs7$sex <- factor(wvs7$sex)
+wvs7$education <- factor(wvs7$education)
+wvs7$urban_rural <- factor(wvs7$urban_rural)
+
+wvs7$happiness <- scale(wvs7$happiness)
+wvs7$life_satisfaction <- scale(wvs7$life_satisfaction)
+
+head(wvs7)
+```
+_Looks good._
+
+- Are there missing values?
+
+```{r}
+total_row <- nrow(wvs7)
+total_row # Display total number of rows
+missing <- is.na(wvs7) |> sum() # Total missing rows
+missing # Display the number of missing rows
+round(missing / total_row * 100, 2) # Percentage of missing rows 
+```
+_2.12% missing. The percentage should be taken into account seriously. Instead of listwise deletion, I used a machine learning model (random forest) to predict missing values._
+
+```{r}
+wvs7 <- missForest(wvs7)$ximp
+is.na(wvs7) |> sum()
+```
+_All 55 missing rows have been addressed._
+
+In NHIS, people over 85 years were recorded as 85 years. I do the same for WVS. Other predictors are also recoded to match the NHIS data.
+
+```{r}
+wvs7$age = ifelse(wvs7$age >= 85, 85, wvs7$age)
+
+wvs7$sex <- wvs7$sex |>
+    recode_values("2" ~ 0, "1" ~ 1) |> # 1 = Male, 0 = Female
+    factor()
+
+wvs7$urban_rural <- wvs7$urban_rural |>
+    recode_values("2" ~ 0, "1" ~ 1) |>
+    # 1 = Urban, 0 = Rural
+    factor()
+
+wvs7$education <- wvs7$education |>
+    recode_values(c("0", "2", "3") ~ 0, c("4", "5", "6") ~ 1, c("7", "8") ~ 2) |>
+    factor()
+
+```
+
+Now I am going to employ the previously trained model with predict disability status in the WVS.
+```{r}
+
+pred_disability_status <- predict(mdl_rf, wvs7[, 1:4])
+wvs7 <- cbind(wvs7, pred_disability_status)
+head(wvs7)
+```
+_Prediction is done._
+
+Now I will generate a comparative line graph of life satisfaction for both disabled and non-disabled population for both NHIS and WVS. This will allow us to 
+
+
+- First, let us get rid of outliers.
+
+```{r}
+boxplot(wvs7$life_satisfaction)
+```
+
+_The box plot shows in terms of life satisfaciton outliers can be an issue. Let us just remove them._
+
+```{r}
+outliers <- boxplot.stats(wvs7$life_satisfaction)$out
+wvs7_clean <- wvs7 |> filter(!life_satisfaction %in% outliers)
+```
+
+
+```{r}
+
+wvs7_age_vs_ls <- wvs7_clean |> 
+  filter(age >= 18) |> 
+  select(pred_disability_status, age, life_satisfaction) |> 
+  group_by(pred_disability_status, age) |> 
+  summarize(
+    mean_life_satisfaction = mean(life_satisfaction), 
+    .groups = "drop_last") # A pop up message has been silenced
+```
+
+Let us see the graph!
+
+```{r}
+ggplot(data = wvs7_age_vs_ls, mapping = aes(x = age, y = mean_life_satisfaction, color = factor(pred_disability_status))) + geom_line()
+```
+
+```{r}
+boxplot(nhis_2025$life_satisfaction)
+```
+
+
+```{r}
+outliers <- boxplot.stats(nhis_2025$life_satisfaction)$out
+nhis2025_clean <- nhis_2025 |> filter(!life_satisfaction %in% outliers)
+```
+
+```{r}
+nhis2025_age_vs_ls <- nhis2025_clean |> 
+  filter(age >= 18) |> 
+  select(disability_status, age, life_satisfaction) |> 
+  group_by(disability_status, age) |> 
+  summarize(mean_life_satisfaction = mean(life_satisfaction), .groups = "drop_last")
+
+ggplot(data = nhis2025_age_vs_ls, mapping = aes(x = age, y = mean_life_satisfaction, color = factor(disability_status))) + geom_line()
+```
+
+```{r}
+ggplot(data = nhis_2025_summary, mapping = aes(x = age, y = avg_life_satisfaction, color = factor(disability_status))) + geom_line()
+```
+
+```{r}
+wvs7$life_satisfaction <- wvs7$life_satisfaction |> scale()
+
+wvs7_summary <- wvs7 |> 
+  filter(age >= 18 & age <= 65) |> 
+  select(pred_disability_status, age, life_satisfaction) |> 
+  group_by(pred_disability_status, age) |> 
+  summarize(avg_happiness = mean(life_satisfaction))
+```
+
+
+```{r}
+ggplot(data = wvs7_summary, mapping = aes(x = age, y = avg_happiness, color = factor(pred_disability_status))) + geom_line()
+```
+
+
+```{r}
+wvs7$happiness <- wvs7$happiness |> scale()
+
+wvs7_summary <- wvs7 |> 
+  filter(age >= 18 & age <= 65) |> 
+  select(pred_disability_status, age, happiness) |> 
+  group_by(pred_disability_status, age) |> 
+  summarize(avg_happiness = mean(happiness))
+
+ggplot(data = wvs7_summary, mapping = aes(x = age, y = avg_happiness, color = factor(pred_disability_status))) + geom_line()
+```
+
+```{r}
+wvs7_summary <- wvs7 |> 
+  filter(age >= 35 & age < 65) |> 
+  select(pred_disability_status, age, life_satisfaction) |> 
+  group_by(pred_disability_status, age) |> 
+  summarize(avg_life_satisfaction = mean(life_satisfaction))
+
+ggplot(data = wvs7_summary, mapping = aes(x = age, y = avg_life_satisfaction, color = factor(pred_disability_status))) + geom_line()
+```
+
+# Conclusion
+
+- All these models are suitable for predicting categorical data.
+- Their accuracy is also similar (around 89%), which is pretty decent. Nevertheless, logistic regression was most accurate overall.
+- I believe these classification models worked well for two reasons:
+
+1.  The data is representative (one of the most well-known surveys across the world).
+2.  The sample is large.
+
+### This implies the model accuracy is highly dependent on *quality of data (representativeness and size)*. Therefore, an analyst should focus on using suitable data alongside finding a *good* fit model.
+
