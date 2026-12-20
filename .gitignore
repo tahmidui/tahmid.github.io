@@ -9,3 +9,6 @@ portfolio/*/index_files/
 portfolio/site_libs/
 .RData
 .Rhistory
+
+# Keep datasets local
+*.csv
