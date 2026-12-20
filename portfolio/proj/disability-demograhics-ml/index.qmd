@@ -4,7 +4,7 @@ author: "Tahmid Ul Islam"
 date: "2026-12-14"
 format:
   html:
-    theme: flaty
+    theme: flatly
     code-overflow: wrap
     fig-width: 9
     fig-height: 5.5

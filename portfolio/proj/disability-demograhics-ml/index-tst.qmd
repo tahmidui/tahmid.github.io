@@ -2,8 +2,10 @@
 title: "Predicting Disability Using Demographics"
 author: "Tahmid Ul Islam"
 date: "2026-12-13"
-theme: flaty
+theme: flatly
 ---
+
+[See all my projects](https://tahmidulislam.me/portfolio/)
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)

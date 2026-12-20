@@ -14,6 +14,8 @@ order: 1
 status-note: "Available soon"
 ---
 
+[See all my projects](https://tahmidulislam.me/portfolio/)
+
 ## Overview
 
 Designed a relational database schema and ERD connecting clinical and financial operations.

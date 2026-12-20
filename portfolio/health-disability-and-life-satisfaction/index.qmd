@@ -13,6 +13,8 @@ year: 2026
 order: 3
 ---
 
+[See all my projects](https://tahmidulislam.me/portfolio/)
+
 ## Overview
 
 Investigating the relationship between health, disability, and subjective well-being using NHIS data.

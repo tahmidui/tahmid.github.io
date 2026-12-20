@@ -1,12 +1,19 @@
 # Maintaining the portfolio
 
 The dashboard lives at `/portfolio/`. Each card opens its own page at
-`/portfolio/<project-folder>/index.html`. Edit the HTML directly and push to
-`main`. GitHub Pages publishes the static files without a Python or Quarto build.
+`/portfolio/<project-folder>/index.html`. GitHub Pages publishes the committed static files
+without running Python or Quarto.
 
 ## Update an existing project
 
-- Edit `portfolio/<project-folder>/index.html` to change the project page.
+- For Quarto pages, edit the source `index.qmd` and run `quarto render path/to/index.qmd`
+  from the repository root. Commit the resulting HTML, figures, and any new
+  dependencies in `portfolio/quarto-assets/`. Analytical projects may need local
+  datasets and packages to render.
+- Each page controls its own theme through `format.html.theme` in its YAML.
+  Omit it to use Quarto's default. Keep the portfolio link in the Markdown body so no
+  website template or stylesheet is needed.
+- For pages without a Quarto source, edit the HTML directly.
 - Edit `portfolio/projects.json` to change its dashboard card details or tools.
 - Keep images, figures, and other files the page needs in its project folder,
   and use relative paths to reference them.

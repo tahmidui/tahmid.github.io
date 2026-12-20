@@ -13,6 +13,8 @@ year: 2026
 order: 5
 ---
 
+[See all my projects](https://tahmidulislam.me/portfolio/)
+
 ## Overview
 
 Analyzing how social and economic conditions shape health outcomes.

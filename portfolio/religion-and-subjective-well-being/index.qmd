@@ -13,6 +13,8 @@ year: 2026
 order: 2
 ---
 
+[See all my projects](https://tahmidulislam.me/portfolio/)
+
 ## Overview
 
 Examining how religious beliefs and practices relate to happiness and life satisfaction using World Values Survey data.

@@ -13,6 +13,8 @@ year: 2026
 order: 8
 ---
 
+[See all my projects](https://tahmidulislam.me/portfolio/)
+
 ## Overview
 
 Turning operational data into clear, decision-oriented visual insights.

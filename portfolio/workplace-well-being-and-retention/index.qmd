@@ -13,6 +13,8 @@ year: 2026
 order: 6
 ---
 
+[See all my projects](https://tahmidulislam.me/portfolio/)
+
 ## Overview
 
 Exploring how work conditions, inequality, and organizational context relate to employee well-being.

@@ -66,34 +66,26 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </style>
 
 
-<script src="index_files/libs/clipboard/clipboard.min.js"></script>
-<script src="index_files/libs/quarto-html/quarto.js" type="module"></script>
-<script src="index_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="index_files/libs/quarto-html/popper.min.js"></script>
-<script src="index_files/libs/quarto-html/tippy.umd.min.js"></script>
-<link href="index_files/libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="index_files/libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
-<script src="index_files/libs/bootstrap/bootstrap.min.js"></script>
-<link href="index_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="index_files/libs/bootstrap/bootstrap-2c317c4a195c657ca93870d0b805367a.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="../../quarto-assets/clipboard/clipboard.min.js"></script>
+<script src="../../quarto-assets/quarto-html/quarto.js" type="module"></script>
+<script src="../../quarto-assets/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../quarto-assets/quarto-html/popper.min.js"></script>
+<script src="../../quarto-assets/quarto-html/tippy.umd.min.js"></script>
+<script src="../../quarto-assets/quarto-html/anchor.min.js"></script>
+<link href="../../quarto-assets/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../quarto-assets/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../quarto-assets/bootstrap/bootstrap.min.js"></script>
+<link href="../../quarto-assets/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../quarto-assets/bootstrap/bootstrap-73aa9027a12efed4c1feab89659ef9af.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 
 
-<link rel="stylesheet" href="/assets/css/custom.css">
-<link rel="stylesheet" href="/assets/css/project.css">
-<link rel="stylesheet" href="/assets/css/portfolio-typography.css">
 </head>
 
-<body class="portfolio-project-page fullcontent quarto-light">
+<body class="fullcontent quarto-light">
 
 <div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
 
 <main class="content" id="quarto-document-content">
-<a class="skip-link" href="#quarto-document-content">Skip to project content</a>
-<nav class="project-page-nav" aria-label="Project navigation">
-  <a href="/portfolio/">← Portfolio</a>
-  <a href="/">Tahmid Ul Islam</a>
-</nav>
-<main id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
@@ -128,7 +120,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <p><a href="https://tahmidulislam.me/portfolio/">See all my projects</a></p>
 <section id="objective" class="level2">
-<h2 data-anchor-id="objective">Objective</h2>
+<h2 class="anchored" data-anchor-id="objective">Objective</h2>
 <p><em>Whether recorded or not, disabled people are present in society. They should get support and equitable access to resources so that they can flourish in their own way. However, before all of that, we need to identify those people who have disabilities or are likely to be disabled, and machine learning can play a meaningful role in this regard.</em></p>
 <p><em>In this project, I develop supervised machine learning models that use four demographic variables to predict whether a respondent is disabled or not. Then I compare the models and apply the best one to another dataset to predict disability status. With the predicted disability in the second dataset, I do some basic analysis and explore other possibilities.</em></p>
 <ul>
@@ -146,14 +138,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Since the outcome variable is binary (disabled or non-disabled), I rely on classification.</li>
 </ul>
 <section id="so-what" class="level3">
-<h3 data-anchor-id="so-what">So What?</h3>
+<h3 class="anchored" data-anchor-id="so-what">So What?</h3>
 <p>Machine learning models can be powerful tools for identifying populations susceptible to disability and ensuring their equitable access to resources. Indeed, identifying vulnerable populations is the first step toward their empowerment.</p>
 </section>
 </section>
 <section id="data-wrangling" class="level2">
-<h2 data-anchor-id="data-wrangling">Data Wrangling</h2>
+<h2 class="anchored" data-anchor-id="data-wrangling">Data Wrangling</h2>
 <section id="loading-packages-and-data" class="level3">
-<h3 data-anchor-id="loading-packages-and-data">Loading Packages and Data</h3>
+<h3 class="anchored" data-anchor-id="loading-packages-and-data">Loading Packages and Data</h3>
 <ul>
 <li>First, I load necessary packages.</li>
 </ul>
@@ -177,7 +169,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul>
 </section>
 <section id="data" class="level3">
-<h3 data-anchor-id="data">Data</h3>
+<h3 class="anchored" data-anchor-id="data">Data</h3>
 <ul>
 <li>NHIS is a national survey conducted by the Centers for Disease Control and Prevention’s (CDC) National Center for Health Statistics (NCHS) that represents the health conditions of the U.S. population.</li>
 <li>Along with health data, it also includes responses on demographic, geographical, and socioeconomic information. This is the largest national health survey in the United States and began collecting data in 1957.</li>
@@ -194,7 +186,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><em>577 columns – I only need a handful of them.</em></p>
 </section>
 <section id="data-preprocessing" class="level3">
-<h3 data-anchor-id="data-preprocessing">Data Preprocessing</h3>
+<h3 class="anchored" data-anchor-id="data-preprocessing">Data Preprocessing</h3>
 <ol type="1">
 <li>I select all the variables I need for this analysis.</li>
 <li>Since the variables are quite cryptic, I rename them so that they are easily identifiable.</li>
@@ -277,7 +269,7 @@ Note
 </div>
 </section>
 <section id="missing-data" class="level3">
-<h3 data-anchor-id="missing-data">Missing Data</h3>
+<h3 class="anchored" data-anchor-id="missing-data">Missing Data</h3>
 <p>Next, I address missing data.</p>
 <p>First, I check whether there are any missing values at all.</p>
 <div class="cell">
@@ -318,7 +310,7 @@ Note
 <p><em>Yup. Looks good – no missing data.</em></p>
 </section>
 <section id="recoding-variables" class="level3">
-<h3 data-anchor-id="recoding-variables">Recoding Variables</h3>
+<h3 class="anchored" data-anchor-id="recoding-variables">Recoding Variables</h3>
 <p>In this step, I recode variables to make them simpler and more intuitive.</p>
 <ol type="1">
 <li>The outcome variable <code>disability_status</code> was also recoded so that:</li>
@@ -434,7 +426,7 @@ Levels: 0 1 2</code></pre>
 <p><em>We are good to go.</em></p>
 </section>
 <section id="data-partitioning" class="level3">
-<h3 data-anchor-id="data-partitioning">Data Partitioning</h3>
+<h3 class="anchored" data-anchor-id="data-partitioning">Data Partitioning</h3>
 <ul>
 <li>Now I will partition it into train and test sets.</li>
 <li>70% of the data will be in the training set.</li>
@@ -492,7 +484,7 @@ Levels: 0 1 2</code></pre>
 <p><em>Only 11.29%! That is pretty low. Let us oversample disabled individuals. Their representation is important since my job is to classify the disabled population as accurately as possible.</em></p>
 </section>
 <section id="oversampling-training-data" class="level3">
-<h3 data-anchor-id="oversampling-training-data">Oversampling Training Data</h3>
+<h3 class="anchored" data-anchor-id="oversampling-training-data">Oversampling Training Data</h3>
 <ol type="1">
 <li>I make two subsets based on <code>disability_status</code>: <code>non_disabled</code> and <code>disabled</code></li>
 <li>I want to make a 1:1 ratio between disabled and non-disabled. Therefore, I need to add some rows.</li>
@@ -532,9 +524,9 @@ Levels: 0 1 2</code></pre>
 </section>
 </section>
 <section id="training-models" class="level2">
-<h2 data-anchor-id="training-models">Training Models</h2>
+<h2 class="anchored" data-anchor-id="training-models">Training Models</h2>
 <section id="knn" class="level3">
-<h3 data-anchor-id="knn">KNN</h3>
+<h3 class="anchored" data-anchor-id="knn">KNN</h3>
 <p>I start with one of the most common and simplest classification models: K-Nearest Neighbors.</p>
 <ol type="1">
 <li>KNN cannot be developed using categorical predictors. Therefore, I transform them to numeric and normalize them.</li>
@@ -713,7 +705,7 @@ Prediction    0    1
 <p><em>84% accuracy with a basic model like KNN. Quite impressive!</em></p>
 </section>
 <section id="naive-bayes" class="level3">
-<h3 data-anchor-id="naive-bayes">Naive Bayes</h3>
+<h3 class="anchored" data-anchor-id="naive-bayes">Naive Bayes</h3>
 <p>In the world of classification, Naive Bayes is a well-known method. Let us apply it.</p>
 <ol type="1">
 <li>I run a Naive Bayes model.</li>
@@ -773,7 +765,7 @@ Prediction    1    0
 <p><em>Approximately 82% accuracy. Not bad.</em></p>
 </section>
 <section id="sec-logit" class="level3">
-<h3 data-anchor-id="sec-logit">Logistic Regression</h3>
+<h3 class="anchored" data-anchor-id="sec-logit">Logistic Regression</h3>
 <p>Logistic regression is a natural choice over linear regression because the outcome variable is categorical.</p>
 <ol type="1">
 <li>I build the model.</li>
@@ -868,7 +860,7 @@ Prediction    1    0
 <p><em>Around 83% accuracy.</em></p>
 </section>
 <section id="support-vector-machine" class="level3">
-<h3 data-anchor-id="support-vector-machine">Support Vector Machine</h3>
+<h3 class="anchored" data-anchor-id="support-vector-machine">Support Vector Machine</h3>
 <p>My next model is the Support Vector Machine (SVM).</p>
 <ol type="1">
 <li>I train the model.</li>
@@ -925,7 +917,7 @@ Prediction    1    0
 <p><em>Around 87% accuracy.</em></p>
 </section>
 <section id="random-forest" class="level3">
-<h3 data-anchor-id="random-forest">Random forest</h3>
+<h3 class="anchored" data-anchor-id="random-forest">Random forest</h3>
 <p>Random Forest is an improved version of a decision tree. Therefore, I did not include a decision tree in this analysis.</p>
 <ol type="1">
 <li>I first build the model.</li>
@@ -986,7 +978,7 @@ Prediction    1    0
 </section>
 </section>
 <section id="which-one-is-the-best" class="level2">
-<h2 data-anchor-id="which-one-is-the-best">Which One Is the Best?</h2>
+<h2 class="anchored" data-anchor-id="which-one-is-the-best">Which One Is the Best?</h2>
 <p>Selecting the best model is subjective, and it depends on the analysis goal. Since my goal is to identify the disabled population, I emphasize overall accuracy and the number of true positives.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a>accuracy <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
@@ -1052,7 +1044,7 @@ Prediction    1    0
 </ul>
 </div>
 <section id="predicting-disability-from-a-different-dataset-using-a-trained-model" class="level3">
-<h3 data-anchor-id="predicting-disability-from-a-different-dataset-using-a-trained-model">Predicting Disability from a Different Dataset Using a Trained Model</h3>
+<h3 class="anchored" data-anchor-id="predicting-disability-from-a-different-dataset-using-a-trained-model">Predicting Disability from a Different Dataset Using a Trained Model</h3>
 <p>Our model is trained, and its performance has been evaluated.</p>
 <p>Can we use it somewhere else?</p>
 <p>The World Values Survey (WVS) can be suitable data. It has similar demographic variables. But no question on disability status. Nevertheless, WVS has many useful variables that are not present in NHIS. Thus, if we can identify respondents likely to be disabled, we can find some interesting insights. For example, NHIS has questions on life satisfaction and quality of life. On the other hand, WVS has questions on happiness and life satisfaction. Therefore, if we apply our best machine learning model trained on NHIS data (which is a random forest) to WVS, we might gain insights into the happiness of disabled individuals!</p>
@@ -1182,7 +1174,7 @@ Prediction    1    0
 </section>
 </section>
 <section id="some-simple-analysis-with-predicted-data" class="level2">
-<h2 data-anchor-id="some-simple-analysis-with-predicted-data">Some Simple Analysis with Predicted Data</h2>
+<h2 class="anchored" data-anchor-id="some-simple-analysis-with-predicted-data">Some Simple Analysis with Predicted Data</h2>
 <p>Now I will generate a comparative line graph of life satisfaction for both disabled and non-disabled populations for both NHIS and WVS. This will allow us to</p>
 <ul>
 <li>First, let us get rid of outliers.</li>
@@ -1511,9 +1503,15 @@ Number of Fisher Scoring iterations: 2</code></pre>
 
 </main>
 <!-- /main column -->
-</main>
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
     const isCodeAnnotation = (el) => {
       for (const clz of el.classList) {
         if (clz.startsWith('code-annotation-')) {                     

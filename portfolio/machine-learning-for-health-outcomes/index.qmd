@@ -13,6 +13,8 @@ year: 2026
 order: 7
 ---
 
+[See all my projects](https://tahmidulislam.me/portfolio/)
+
 ## Overview
 
 Applying supervised machine-learning methods to a health-related prediction problem.

@@ -2,7 +2,7 @@
 title: "Predicting Invisible Population with Supervised Machine Learning"
 author: "Tahmid Ul Islam"
 date: "2026-12-14"
-theme: flaty
+theme: flatly
 editor: 
   markdown: 
     wrap: sentence

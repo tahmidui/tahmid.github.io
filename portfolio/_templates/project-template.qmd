@@ -12,6 +12,8 @@ year: 2026
 order: 99
 ---
 
+[See all my projects](https://tahmidulislam.me/portfolio/)
+
 ## Overview
 
 Write a short introduction here.
