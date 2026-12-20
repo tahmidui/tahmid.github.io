@@ -1,10 +1,10 @@
 ---
 title: "Identifying Invisible Population with Supervised Machine Learning"
 author: "Tahmid Ul Islam"
-date: "2026-12-14"
+date: "2026-12-19"
 format:
   html:
-    theme: flatly
+    # theme: flatly
     code-overflow: wrap
     fig-width: 9
     fig-height: 5.5
