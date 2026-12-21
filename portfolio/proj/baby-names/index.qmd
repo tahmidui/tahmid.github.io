@@ -1,0 +1,455 @@
+---
+title: "Change in U.S. and U.K. Baby Naming After 9/11"
+author: "Tahmid Ul Islam"
+date: "2026-12-20"
+format:
+  html:
+    # theme: flatly
+    code-overflow: wrap
+    fig-width: 9
+    fig-height: 5.5
+execute:
+  enabled: true
+  echo: true
+  eval: true
+  output: true
+  warning: false
+  message: false
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+[See all my projects](https://tahmidulislam.me/portfolio/)
+
+# Goal
+
+- How did the tragic events of 9/11 influence the relationship between Muslims and non-Muslim populations in the Western world? There are a lot of sophisticated studies that explore this question. However, this exploratory data analysis project attempts to explore this issue through baby name trends.
+
+- All over the world, babies are named after prophets or saints. This is a very common practice. In this project, I examine how the trend of naming babies after a prophet changed in the USA and the U.K.
+
+- For Muslims, prophets like Adam to Moses are all venerated. But they are also respected figures by Christians and Jews. The only exclusively respected name for Muslims is Muhammad.
+
+- I cleaned and merged several datasets and visualized the trend to get a comprehensive idea.
+
+First, I load packages.
+
+```{r}
+library(readxl) # All data I downloaded were not CSV :( 
+library(dplyr) # Data manipulation
+library(tidyr) # Let's have clean tables
+library(stringr) # Remember, we are working with names (strings?)
+library(ggplot2) # Data viz
+library(ggthemes) # For external themes
+library(babynames) # U.S. baby names
+library(iebabynames) # Irish baby names
+```
+
+I included the following script because `iebabynames` is not a CRAN package.
+
+```{r}
+if (!require("remotes")) {
+    install.packages("remotes")
+}
+remotes::install_github("stefan-mueller/iebabynames") 
+```
+
+# United States
+
+U.S. baby names is a big dataset. I kept only 1990 onwards. I create a composite key. This will help us check whether all rows are unique. Then I check for duplicates.
+
+```{r}
+bnames_us <- babynames |>
+  filter(year >= 1990) |> 
+  mutate(percent = prop * 100) |> 
+  select(-n, -prop)
+
+bnames_us$key <- paste0(bnames_us$name, bnames_us$year)
+
+duplicated(bnames_us$key) |> sum()
+```
+
+*A lot of duplicate rows. Perhaps one reason is that people name girls and boys the same.*
+
+I grouped by the composite key I generated earlier.
+
+```{r}
+bnames_us <- bnames_us |> 
+  group_by(key) |> 
+  summarize(
+    year = first(year),
+    name = first(name),
+    key = first(key),
+    percent = sum(percent)
+  )
+duplicated(bnames_us$key) |> sum()
+```
+
+*Looks good. No duplicate rows.* Let's cross the Atlantic.
+
+# England and Wales
+
+I downloaded the data as an Excel sheet. It had multiple relevant sheets. The first 4 rows are skipped. They are preambles.
+
+```{r}
+tbl1 <- read_excel("babynames1996to2025.xlsx", sheet = "Table_1", skip = 4)
+tbl2 <- read_excel("babynames1996to2025.xlsx", sheet = "Table_2", skip = 4)
+head(tbl1)
+head(tbl2)
+```
+
+- Too many columns. I reduced the number of rows with `pivot_longer`.
+- I do not need `Rank`.For all of them, I only need the percentage.
+- `[x]` means `NA`. So I signified `[x]` as missing values.
+
+```{r}
+tbl1 <- tbl1 |> 
+  select(-matches("Rank")) |> 
+  rename_with(str_remove, pattern = " Count") |> 
+  mutate(across(where(is.character), ~ na_if(.x, "[x]"))) |> 
+  pivot_longer(cols = -Name, names_to = "year", values_to = "count") |> 
+  na.omit()
+
+tbl2 <- tbl2 |> 
+  select(-matches("Rank")) |> 
+  rename_with(str_remove, pattern = " Count") |> 
+  mutate(across(where(is.character), ~ na_if(.x, "[x]"))) |> 
+  pivot_longer(cols = -Name, names_to = "year", values_to = "count") |> na.omit()
+```
+
+Like the U.S. data, I created a composite key.
+
+```{r}
+tbl1 <- mutate(tbl1, key = paste0(Name, year))
+tbl2 <- mutate(tbl2, key = paste0(Name, year))
+head(tbl1)
+head(tbl2)
+```
+
+Are there duplicate values?
+
+```{r}
+tbl1$key |> duplicated() |> sum()
+tbl2$key |> duplicated() |> sum()
+```
+
+One row is duplicated in the first table.
+
+```{r}
+tbl1 |> count(key) |> filter(n > 1)
+```
+
+Hmm. Let us get rid of it.
+
+```{r}
+remove <- tbl1$key |> duplicated() |> which()
+tbl1 <- tbl1 |> slice(-remove)
+tbl1 |> count(key) |> filter(n > 1)
+```
+
+We have two clean tables. Why don't we stack them together?
+
+```{r}
+tbl <- union(tbl1, tbl2)
+tbl$year <- as.numeric(tbl$year)
+tbl$count <- as.numeric(tbl$count)
+tbl$key |> duplicated() |> sum()
+```
+
+Again, a lot of duplicate rows.
+
+Let's knock them out.
+
+```{r}
+tbl <- tbl |> 
+  group_by(key) |> 
+  summarize(name = first(Name), 
+            year = first(year),
+            n = sum(count))
+
+head(tbl)
+tbl$key |> duplicated() |> sum()
+```
+
+Ahh! All clear. But I told you that I will work with `percent`, not counts?
+
+I used the following formula: $$
+Percent = \frac{Frequency} {Total} \times{100}
+$$ High school arithmetic. ;)
+
+```{r}
+bnames_eng <- tbl |> 
+  group_by(year) |> # recheck this
+  mutate(total = sum(n)) |> 
+  ungroup() |> 
+  mutate(percent = n * 100 / total) |> 
+  select(key, name, year, percent)
+
+head(bnames_eng)
+```
+
+*Looks good.*
+
+# Scotland 
+
+Loading data from CSV.
+
+```{r}
+bnames_scot <- read.csv("full-list-1974-2025.csv")
+```
+
+Let's make a composite key.
+
+```{r}
+bnames_scot <- mutate(bnames_scot, key = paste0(Name, Year))
+bnames_scot$key |> duplicated() |> sum()
+```
+
+Let's deal with the duplicates.
+
+```{r}
+bnames_scot <- bnames_scot |> 
+  group_by(key) |> 
+  summarize(year = first(Year),
+            name = first(Name),
+            n = sum(Number)) |> 
+  ungroup()
+bnames_scot$key |> duplicated() |> sum()
+```
+
+*No duplicate keys! Yeey!*
+
+Calculate percentage.
+
+```{r}
+bnames_scot <- bnames_scot |>
+  group_by(year) |> 
+  mutate(total = sum(n)) |> 
+  ungroup() |> 
+  mutate(percent = n * 100 / total) |> 
+  select(-n, -total)
+
+head(bnames_scot)
+```
+
+*Hmm. Let's move.*
+
+# Ireland
+
+Fetching data from the package. This time they calculated the proportion for us. I use the following formula to convert proportion to percentage:
+
+$$
+Percent = Proportion \times{100}
+$$
+
+```{r}
+bnames_irish <- iebabynames |>
+  mutate(percent = prop * 100,
+         key = paste0(name, year)) |> 
+  select(key, year, name, percent)
+
+bnames_irish$key |> duplicated() |> sum()
+```
+
+Again! Duplicates. Treat duplicate rows.
+
+```{r}
+bnames_irish <- bnames_irish |> 
+  group_by(key) |> 
+  summarize(year = first(year),
+            name = first(name),
+            percent = sum(percent)) |> 
+  ungroup()
+
+bnames_irish$key |> duplicated() |> sum()
+```
+
+*Looks good.*
+
+# United Kingdom
+
+U.K. has four countries. So let's stack them together. However, I added the whole of Ireland. Not just the northern one.
+
+```{r}
+bnames_uk <- bnames_eng |> 
+  union(bnames_scot) |> 
+  union(bnames_irish)
+bnames_uk$key |> duplicated() |> sum()
+```
+
+A lot of duplicates.
+
+```{r}
+bnames_uk <- bnames_uk |> 
+  group_by(key) |> 
+  summarize(
+    name = first(name),
+    year = first(year),
+    percent = sum(percent)
+  ) |> ungroup()
+
+bnames_uk$key |> duplicated() |> sum()
+```
+
+*No duplicates are left.*
+
+The variable `MD` is a regular expression that captures various variations of Muhammad: - Mohamed - Mohammad - Mahammad, etc.
+
+```{r}
+MD <- "M[auo]?[h][a]?m+[ae]+d[iue-]??$" # This is like a constant
+```
+
+I will need to find this pattern in multiple datasets. Let's make a function. It mainly extracts those names that are variations of Muhammad.
+
+```{r}
+detectMd <- function(df) { # df = Data Frame
+  filter(df, str_detect(name, MD)) |> 
+  group_by(year) |> 
+  summarize(percent = sum(percent))
+}
+```
+
+Then I apply the function to all datasets I cleaned above.
+
+```{r}
+md_in_us <- detectMd(bnames_us) 
+md_in_uk <- detectMd(bnames_uk)
+md_in_scotland <- detectMd(bnames_scot)
+md_in_ireland <- detectMd(bnames_irish)
+md_in_england <- detectMd(bnames_eng)
+```
+
+We are interested in the time around 2001. What about 20 years (1997 to 2017)?
+
+```{r}
+md_in_us_97_to_17 <- filter(md_in_us, between(year, 1997, 2017))
+md_in_uk_97_to_17 <- filter(md_in_uk, between(year, 1997, 2017))
+md_in_scotland_97_to_17 <- filter(md_in_scotland, between(year, 1997, 2017))
+md_in_ireland_97_to_17 <- filter(md_in_ireland, between(year, 1997, 2017))
+md_in_england_97_to_17 <- filter(md_in_england, between(year, 1997, 2017))
+```
+
+I plot separate lines for each country.
+
+```{r}
+line_us <- geom_line(
+    data = md_in_us_97_to_17, 
+    aes(year, percent, color = "U.S.")
+  )
+
+line_uk <- geom_line(
+    data = md_in_uk_97_to_17, 
+    aes(year, percent, color = "U.K.")
+  )
+
+line_scot <- geom_line(
+    data = md_in_scotland_97_to_17, 
+    aes(year, percent, color = "Scotland")
+  )
+
+line_ire <- geom_line(
+    data = md_in_ireland_97_to_17, 
+    aes(year, percent, color = "Ireland")
+) 
+
+line_eng <- geom_line(
+    data = md_in_england_97_to_17, 
+    aes(year, percent, color = "England")
+) 
+```
+
+Color manual for legends.
+
+```{r}
+color_manual <- scale_color_manual(
+    name = "Country",
+    values = c("U.S." = "red", "U.K." = "gray", "Ireland" = "lightgreen", "England" = "orange", "Scotland" = "lightblue")
+) 
+```
+
+Three vertical lines that indicate three consecutive years: 2001, 2002, and 2003.
+
+```{r}
+vline_2001 <- geom_vline(xintercept = 2001, color = "lightblue", linetype = "dashed") 
+vline_2002 <-  geom_vline(xintercept = 2002, color = "gray80", linetype = "dashed")
+vline_2003 <- geom_vline(xintercept = 2003, color = "lightblue", linetype = "dashed") 
+```
+
+I should keep my footsteps in this world. I modify `ggtheme`'s `theme_few()` and name it `theme_tahmid`.
+
+```{r}
+theme_tahmid <- theme_few() +
+    theme(
+    axis.text.x = element_text(family="serif", size = 12),
+    axis.text.y = element_text(size = 12),
+    axis.title = element_text(size = 14),
+    legend.title = element_text(size = 14),
+    legend.text = element_text(size = 12),
+    text=element_text(family="serif"),
+    title = element_text(size = 12, family = "serif"))
+```
+
+Now let's combine them to generate our line chart. This is effective for seeing change over time.
+
+```{r}
+x_lab <- "Year"
+y_lab <- "Percentage of Names"
+title <- "The Percentages of babies with the name Muhammad in the U.S. and U.K. (1997 - 2017)"
+source <- ""
+
+label <- labs(
+    x = x_lab,
+    y = y_lab,
+    title = title, 
+    subtitle = source
+)
+
+ggplot() + line_us + line_uk + line_eng + line_scot + line_ire + color_manual + label + vline_2001 + vline_2002 + vline_2003 + theme_tahmid
+```
+
+::: callout-note
+In Europe, the percentage of babies named Muhammad (or its variations) is much higher than in the U.S.
+:::
+
+*Let's zoom out to the U.S.*
+
+```{r}
+x_lab <- "Year"
+y_lab <- "Percentage of Names"
+title <- "The Percentages of babies with the name Muhammad in the U.S. (1997 - 2017)"
+source <- "xyz"
+
+label <- labs(
+    x = x_lab,
+    y = y_lab,
+    title = title, 
+    subtitle = source
+)
+
+ggplot() + line_us + color_manual + label + vline_2001 + vline_2002 + vline_2003 + theme_tahmid + theme(legend.position = "none")
+```
+
+*There was a sharp decline after 2001. The rise of Islamophobia after 9/11 might be a reason. It rose sharply after the 2008 recession. Could migration or demographic change be a reason?*
+
+Let's look at the U.K.
+
+```{r}
+x_lab <- "Year"
+y_lab <- "Percentage of Names"
+title <- "The Percentages of babies with the name Muhammad in the U.K. (1997 - 2017)"
+source <- "xyz"
+
+label <- labs(
+    x = x_lab,
+    y = y_lab,
+    title = title, 
+    subtitle = source
+)
+
+ggplot() + line_uk + line_eng + line_ire + line_scot + color_manual + label + vline_2001 + vline_2002 + vline_2003 + theme_tahmid
+```
+
+- The line seems similar in England and the overall U.K. That means England largely dominates the trend in the U.K.
+- Overall, there is a rise (like the U.S.). But unlike the U.S., it is much more gradual.
+- Interestingly, after 2001, a rise is seen and then a slight fall. I did not expect that. One reason can be that perhaps the influence of Islamophobia was lower in Europe.
