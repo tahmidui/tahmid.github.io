@@ -4,20 +4,79 @@
     "slug": "my-project",
     "title": "My Project",
     "summary": "A short description for the dashboard card.",
-    "tools": ["R"],
-    "packages": ["dplyr"],
-    "tags": ["Data Visualization"],
-    "categories": ["Research"]
+    "tools": [
+      "R"
+    ],
+    "packages": [
+      "dplyr"
+    ],
+    "tags": [
+      "Data Visualization"
+    ],
+    "categories": [
+      "Research"
+    ]
   },
   "projects": [
     {
       "slug": "disability-demograhics-ml",
-      "title": "Predicting Disability Using Demographics",
-      "summary": "Compares machine learning models in R for predicting disability status from survey respondents’ demographic characteristics.",
-      "tools": ["R"],
-      "packages": ["dplyr", "caret", "randomForest", "e1071", "FNN", "neuralnet"],
-      "tags": ["Statistical Analysis", "Machine Learning"],
-      "categories": ["Research"]
+      "title": "Identifying Invisible Population with Supervised Machine Learning",
+      "summary": "In this project, I develop supervised machine learning models that use four demographic variables to predict whether a respondent is disabled or not. Then I compare the models and apply the best one to another dataset to predict disability status. With the predicted disability in the second dataset, I do some basic analysis and explore other possibilities.",
+      "tools": [
+        "R"
+      ],
+      "packages": [
+        "dplyr",
+        "ggplot2",
+        "ggthemes",
+        "missForest",
+        "caret",
+        "randomForest",
+        "e1071",
+        "FNN",
+        "neuralnet",
+        "NeuralNetTools"
+      ],
+      "tags": [
+        "Statistical Analysis",
+        "Machine Learning",
+        "Data Visualization",
+        "Data Cleaning",
+        "Disability",
+        "Survey Data"
+      ],
+      "categories": [
+        "Research"
+      ]
+    },
+    {
+      "slug": "baby-names",
+      "title": "Change in U.S. and U.K. Baby Naming After 9/11",
+      "summary": "How the trend of naming Muslim babies after 9/11 changed in the USA and the U.K.",
+      "tools": [
+        "R",
+        "Regex"
+      ],
+      "packages": [
+        "readxl",
+        "dplyr",
+        "tidyr",
+        "stringr",
+        "ggplot2",
+        "ggthemes",
+        "babynames",
+        "iebabynames"
+      ],
+      "tags": [
+        "Statistical Analysis",
+        "Data Visualization",
+        "Data Cleaning",
+        "String Manipulation"
+      ],
+      "categories": [
+        "Research",
+        "Project"
+      ]
     }
   ]
 }
