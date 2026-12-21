@@ -3,8 +3,7 @@ project:
   type: default
   lib-dir: quarto-assets
   render:
-    - "*/index.qmd"
-    - "!_templates/**"
+    - "proj/*/index.qmd"
 format:
   html:
     lang: en

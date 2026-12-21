@@ -125,7 +125,7 @@
 
   async function load() {
     try {
-      const response = await fetch(new URL('projects.json', document.baseURI));
+      const response = await fetch(new URL('projects.json', document.baseURI), { cache: 'no-cache' });
       if (!response.ok) throw new Error(`Project data returned HTTP ${response.status}`);
       const data = await response.json();
       const projects = Array.isArray(data) ? data : data?.projects;
